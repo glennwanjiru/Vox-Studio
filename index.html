@@ -59,7 +59,25 @@
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
         }
         
-        .header-actions { display: flex; gap: 20px; }
+        .header-actions { display: flex; gap: 20px; align-items: center; }
+
+        /* Algorithm Selector */
+        .algo-select {
+            background: var(--surface-dark);
+            color: var(--primary);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-family: 'Segoe UI', sans-serif;
+            font-weight: 700;
+            box-shadow: var(--shadow-pressed);
+            cursor: pointer;
+            outline: none;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            border: 1px solid rgba(0, 255, 213, 0.1);
+        }
 
         /* 3D Buttons */
         .btn-3d {
@@ -117,34 +135,41 @@
 
         .preset-grid {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 15px;
+            grid-template-columns: 1fr 1fr; /* 2 Columns Grid */
+            gap: 10px;
         }
 
         .preset-card {
             background: var(--surface);
-            border-radius: 15px;
-            padding: 15px;
+            border-radius: 12px;
+            padding: 10px;
             cursor: pointer;
             box-shadow: var(--shadow-raised);
-            display: flex; align-items: center; gap: 15px;
+            display: flex; 
+            flex-direction: column; /* Stack vertically for grid */
+            align-items: center; 
+            justify-content: center;
+            gap: 5px;
             transition: all 0.2s;
             border: 1px solid transparent;
+            text-align: center;
+            height: 90px;
         }
-        .preset-card:hover { transform: translateX(5px); }
+        .preset-card:hover { transform: translateY(-3px); }
         .preset-card:active { box-shadow: var(--shadow-pressed); transform: scale(0.98); }
         
         .preset-card.active {
             box-shadow: var(--shadow-pressed);
             border: 1px solid rgba(0, 255, 213, 0.1);
+            background: linear-gradient(145deg, var(--surface-dark), var(--surface));
         }
-        .preset-card.active .p-icon { transform: scale(1.2); text-shadow: 0 0 10px var(--primary); }
+        .preset-card.active .p-icon { transform: scale(1.1); text-shadow: 0 0 10px var(--primary); }
         .preset-card.active .p-name { color: var(--primary); }
 
-        .p-icon { font-size: 1.5rem; transition: transform 0.2s; }
-        .p-info { display: flex; flex-direction: column; }
-        .p-name { font-weight: 700; font-size: 0.9rem; color: #ddd; }
-        .p-cat { font-size: 0.7rem; color: #666; text-transform: uppercase; margin-top: 2px; }
+        .p-icon { font-size: 1.8rem; transition: transform 0.2s; }
+        .p-info { display: flex; flex-direction: column; width: 100%; }
+        .p-name { font-weight: 700; font-size: 0.75rem; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .p-cat { font-size: 0.5rem; color: #666; text-transform: uppercase; margin-top: 2px; }
 
         /* --- RIGHT: MAIN DECK --- */
         .main-deck {
@@ -163,6 +188,7 @@
             position: relative;
             display: flex;
             flex-direction: column;
+            cursor: pointer; /* Suggests clickability */
         }
         
         .screen-glass {
@@ -189,6 +215,7 @@
             position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
             font-size: 2rem; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 5px;
             opacity: 0; transition: 0.3s; z-index: 20; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+            pointer-events: none;
         }
         .drop-msg.active { opacity: 1; }
 
@@ -309,6 +336,7 @@
             background: var(--surface); padding: 10px 30px; border-radius: 50px;
             color: var(--primary); font-weight: 700; box-shadow: var(--shadow-raised);
             opacity: 0; pointer-events: none; transition: 0.3s; z-index: 200; border: 1px solid #333;
+            width: max-content;
         }
         .toast.show { opacity: 1; top: 100px; }
     </style>
@@ -316,10 +344,14 @@
 <body>
 
 <header>
-    <div class="brand">VOXSTUDIO <span style="font-weight:300; font-size:0.8em; color:var(--primary)">3D</span></div>
+    <div class="brand">VOXSTUDIO <span style="font-weight:300; font-size:0.8em; color:var(--primary)">AI-CORE</span></div>
     <div class="header-actions">
+        <select id="algoSelect" class="algo-select" onchange="eng.setAlgo(this.value)">
+            <option value="granular">🔮 Granular AI</option>
+            <option value="classic">📼 Classic Sampler</option>
+            <option value="vocoder">🤖 Spectral Vocoder</option>
+        </select>
         <button class="btn-3d" onclick="randomize()">🎲 Random</button>
-        <button class="btn-3d" onclick="saveCustom()">💾 Save</button>
         <button class="btn-3d cta" id="exportBtn">Export WAV</button>
     </div>
 </header>
@@ -340,12 +372,12 @@
     <main class="main-deck">
         
         <!-- VISUALIZER SCREEN -->
-        <div class="screen-bezel" id="dropArea">
+        <div class="screen-bezel" id="dropArea" onclick="triggerUpload()">
             <div class="drop-msg" id="dropMsg">DROP FILE</div>
             <div class="screen-glass">
                 <canvas id="viz"></canvas>
             </div>
-            <div class="toast" id="toast">System Ready</div>
+            <div class="toast" id="toast">Initializing...</div>
         </div>
 
         <!-- CONTROL BOARD -->
@@ -354,11 +386,11 @@
             <div class="fader-group">
                 <div class="fader-title"><span>Identity</span><div class="val-disp" id="val_pitch">0</div></div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Pitch</span></div>
+                    <div class="label-row"><span>Pitch Shift (Semitones)</span></div>
                     <input type="range" data-p="pitch" min="-12" max="12" step="0.5" value="0">
                 </div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Formant</span></div>
+                    <div class="label-row"><span>Formant Gender</span></div>
                     <input type="range" data-p="formant" min="-50" max="50" value="0">
                 </div>
             </div>
@@ -367,7 +399,7 @@
             <div class="fader-group">
                 <div class="fader-title"><span>Timbre</span><div class="val-disp" id="val_color">0</div></div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Spectral</span></div>
+                    <div class="label-row"><span>Spectral Tilt</span></div>
                     <input type="range" data-p="color" min="-100" max="100" value="0">
                 </div>
                 <div class="slider-row">
@@ -380,11 +412,11 @@
             <div class="fader-group">
                 <div class="fader-title"><span>Modulation</span><div class="val-disp" id="val_robot">0</div></div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Robot Mix</span></div>
+                    <div class="label-row"><span>Robot RingMod</span></div>
                     <input type="range" data-p="robot" min="0" max="100" value="0">
                 </div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Air/Noise</span></div>
+                    <div class="label-row"><span>Breath/Noise</span></div>
                     <input type="range" data-p="air" min="-10" max="10" value="0">
                 </div>
             </div>
@@ -393,7 +425,7 @@
             <div class="fader-group">
                 <div class="fader-title"><span>Mastering</span><div class="val-disp" id="val_enhance">0</div></div>
                 <div class="slider-row">
-                    <div class="label-row"><span>Width</span></div>
+                    <div class="label-row"><span>Stereo Width</span></div>
                     <input type="range" data-p="width" min="0" max="100" value="0">
                 </div>
                 <div class="slider-row">
@@ -406,7 +438,7 @@
         <!-- TRANSPORT -->
         <div class="transport-bar">
             <div class="transport-group">
-                <button class="big-btn" onclick="document.getElementById('fileIn').click()">📂</button>
+                <button class="big-btn" onclick="triggerUpload()">📂</button>
                 <input type="file" id="fileIn" style="display:none" accept="audio/*">
             </div>
             
@@ -426,18 +458,108 @@
 
 <script>
 /**
- * VOX STUDIO 3D - ENGINE V10
+ * VOX STUDIO AI-CORE (Multi-Algorithm DSP)
+ * Implements Granular (Native + Fallback), Classic, and Spectral processing modes.
  */
 
-// --- AUDIO ENGINE ---
+// --- WORKLET CODE (Native AI) ---
+const WORKLET_CODE = `
+class GranularProcessor extends AudioWorkletProcessor {
+    constructor() {
+        super();
+        this.buffer = null;
+        this.pos = 0; 
+        this.grainPhase = 0; 
+        this.sampleRate = 44100;
+        
+        this.port.onmessage = (e) => {
+            if (e.data.type === 'buffer') {
+                this.buffer = e.data.buffer;
+                this.pos = 0;
+            }
+            if (e.data.type === 'seek') {
+                if(this.buffer) this.pos = Math.min(this.buffer[0].length, Math.max(0, e.data.pos));
+            }
+        };
+    }
+
+    static get parameterDescriptors() {
+        return [
+            { name: 'pitch', defaultValue: 0 },
+            { name: 'grainSize', defaultValue: 0.05 },
+            { name: 'speed', defaultValue: 1.0 },
+            { name: 'isPlaying', defaultValue: 0 }
+        ];
+    }
+
+    process(inputs, outputs, parameters) {
+        const output = outputs[0];
+        const isPlaying = parameters.isPlaying[0] > 0.5;
+        
+        if (!this.buffer || !isPlaying) {
+            for (let channel = 0; channel < output.length; channel++) output[channel].fill(0);
+            return true;
+        }
+
+        const pitchSemi = parameters.pitch[0];
+        const rate = Math.pow(2, pitchSemi / 12);
+        const gSize = parameters.grainSize[0] * this.sampleRate || 2000;
+        const speed = parameters.speed[0];
+
+        const channelCount = output.length;
+        const bufferLen = this.buffer[0].length;
+        const outLen = output[0].length;
+        
+        for (let i = 0; i < outLen; i++) {
+            this.pos += speed; 
+            if (this.pos >= bufferLen) {
+                this.pos = 0; 
+                this.port.postMessage({type: 'loop'});
+            }
+
+            this.grainPhase += rate;
+            if (this.grainPhase >= gSize) this.grainPhase -= gSize;
+
+            let phA = this.grainPhase;
+            let phB = (this.grainPhase + gSize/2) % gSize;
+            let offsetA = this.pos - phA; 
+            let offsetB = this.pos - phB;
+            let winA = 0.5 - 0.5 * Math.cos(2 * Math.PI * phA / gSize);
+            let winB = 0.5 - 0.5 * Math.cos(2 * Math.PI * phB / gSize);
+
+            for (let c = 0; c < channelCount; c++) {
+                const b = this.buffer[c];
+                let sA = this.getSample(b, offsetA + phA * rate, bufferLen);
+                let sB = this.getSample(b, offsetB + phB * rate, bufferLen);
+                output[c][i] = (sA * winA) + (sB * winB);
+            }
+        }
+
+        if(this.pos % 4000 < 128) this.port.postMessage({type: 'progress', time: this.pos / 44100});
+        return true;
+    }
+
+    getSample(buf, idx, len) {
+        if (idx < 0) idx += len;
+        if (idx >= len) idx -= len;
+        const i1 = Math.floor(idx);
+        const i2 = (i1 + 1) % len;
+        const f = idx - i1;
+        return buf[i1] * (1 - f) + buf[i2] * f;
+    }
+}
+registerProcessor('granular-processor', GranularProcessor);
+`;
+
 class Engine {
     constructor() {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        this.out = this.ctx.createGain();
+        this.masterOut = this.ctx.createGain();
         this.limiter = this.ctx.createDynamicsCompressor();
-        this.limiter.threshold.value = -1; this.limiter.ratio.value = 20;
-        
-        this.out.connect(this.limiter);
+        this.limiter.threshold.value = -2; 
+        this.limiter.ratio.value = 12;
+
+        this.masterOut.connect(this.limiter);
         this.limiter.connect(this.ctx.destination);
         
         this.anl = this.ctx.createAnalyser();
@@ -445,173 +567,386 @@ class Engine {
         this.limiter.connect(this.anl);
         
         this.buffer = null;
-        this.src = null;
-        this.playing = false;
-        this.loop = false;
+        this.granularNode = null; 
+        this.srcNode = null; 
+        this.isPlaying = false;
+        this.isLooping = false;
+        this.algo = 'granular'; 
+        this.mode = 'native'; 
         
-        this.nodes = {};
+        this.fx = {}; 
         this.p = {pitch:0, formant:0, color:0, resonance:0, robot:0, air:0, width:0, enhance:0};
-        this.imp = this._imp(0.2, 5);
+        this.imp = this._genImpulse(0.3, 4);
+        
+        this.setupWorklet();
     }
 
-    _imp(lenSec, decay) {
-        const len = this.ctx.sampleRate * lenSec;
-        const b = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
-        for(let c=0; c<2; c++) {
-            const chan = b.getChannelData(c);
-            for(let i=0; i<len; i++) chan[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+    async setupWorklet() {
+        const blob = new Blob([WORKLET_CODE], {type: 'application/javascript'});
+        const url = URL.createObjectURL(blob);
+        try {
+            await this.ctx.audioWorklet.addModule(url);
+            this.mode = 'native';
+            this.initGraph();
+            document.getElementById('toast').innerText = "Engine: Native";
+        } catch(e) {
+            console.warn("Worklet Failed - Using JIT Fallback", e);
+            this.mode = 'jit';
+            this.initGraph(); 
+            document.getElementById('toast').innerText = "Engine: JIT Fallback";
         }
-        return b;
+    }
+
+    initGraph() {
+        const fIn = this.ctx.createGain(); 
+        this.fxInput = fIn;
+
+        // Formant Bank
+        const fOut = this.ctx.createGain();
+        this.fx.formantFilters = [500, 1200, 2500].map(freq => {
+            const f = this.ctx.createBiquadFilter();
+            f.type = 'peaking'; f.frequency.value = freq; f.Q.value = 1.0; f.gain.value = 0;
+            fIn.connect(f); f.connect(fOut); return f;
+        });
+        const fDry = this.ctx.createGain();
+        fIn.connect(fDry); fDry.connect(fOut);
+        this.fx.formantDry = fDry;
+
+        // Robot
+        const robIn = this.ctx.createGain();
+        fOut.connect(robIn);
+        const robOsc = this.ctx.createOscillator();
+        const robGain = this.ctx.createGain();
+        robOsc.frequency.value = 50; robOsc.start(); robOsc.connect(robGain.gain);
+        const robOut = this.ctx.createGain();
+        const robDry = this.ctx.createGain();
+        robIn.connect(robDry); robDry.connect(robOut);
+        robIn.connect(robGain); robGain.connect(robOut);
+        this.fx.robOsc = robOsc; this.fx.robMix = robGain; this.fx.robDry = robDry;
+
+        // Spec / Res / Enh / Width
+        const spec = this.ctx.createBiquadFilter();
+        spec.type = 'lowpass'; spec.frequency.value = 20000;
+        this.fx.spec = spec;
+        robOut.connect(spec);
+
+        const resIn = this.ctx.createGain();
+        spec.connect(resIn);
+        const conv = this.ctx.createConvolver();
+        conv.buffer = this.imp;
+        const resMix = this.ctx.createGain();
+        const resDry = this.ctx.createGain();
+        resIn.connect(conv); conv.connect(resMix);
+        resIn.connect(resDry);
+        const resOut = this.ctx.createGain();
+        resMix.connect(resOut); resDry.connect(resOut);
+        this.fx.resMix = resMix; this.fx.resDry = resDry;
+
+        const enh = this.ctx.createBiquadFilter();
+        enh.type = 'highshelf'; enh.frequency.value = 6000; enh.gain.value = 0;
+        this.fx.enh = enh;
+        resOut.connect(enh);
+
+        const widSplit = this.ctx.createChannelSplitter(2);
+        const widDelay = this.ctx.createDelay();
+        const widMerge = this.ctx.createChannelMerger(2);
+        enh.connect(widSplit);
+        widSplit.connect(widMerge, 0, 0); 
+        widSplit.connect(widDelay, 1);    
+        widDelay.connect(widMerge, 0, 1); 
+        this.fx.widDelay = widDelay;
+        widMerge.connect(this.masterOut);
+
+        if (this.mode === 'native') {
+            this.granularNode = new AudioWorkletNode(this.ctx, 'granular-processor', {
+                numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2]
+            });
+            this.granularNode.port.onmessage = (e) => {
+                if(e.data.type === 'progress') updateTimer(e.data.time);
+            };
+        } else {
+            this.setupScriptProcessor();
+        }
+    }
+
+    setupScriptProcessor() {
+        const bs = 4096;
+        this.granularNode = this.ctx.createScriptProcessor(bs, 0, 2);
+        this.spState = { buffer: null, pos: 0, grainPhase: 0, isPlaying: false, sampleRate: this.ctx.sampleRate };
+        
+        this.granularNode.onaudioprocess = (e) => {
+            const out = e.outputBuffer;
+            const chan = out.numberOfChannels;
+            const len = out.length;
+            
+            if (!this.spState.buffer || !this.spState.isPlaying) {
+                for(let c=0; c<chan; c++) out.getChannelData(c).fill(0);
+                return;
+            }
+
+            const pitch = this.p.pitch;
+            const rate = Math.pow(2, pitch / 12);
+            let gSize = 0.05 * this.spState.sampleRate;
+            if(pitch < -5) gSize = 0.09 * this.spState.sampleRate;
+            if(pitch > 5) gSize = 0.03 * this.spState.sampleRate;
+            
+            const bufLen = this.spState.buffer[0].length;
+            
+            for(let i=0; i<len; i++) {
+                this.spState.pos += 1.0;
+                if(this.spState.pos >= bufLen) this.spState.pos = 0;
+                
+                this.spState.grainPhase += rate;
+                if(this.spState.grainPhase >= gSize) this.spState.grainPhase -= gSize;
+                
+                let phA = this.spState.grainPhase;
+                let phB = (this.spState.grainPhase + gSize/2) % gSize;
+                let offA = this.spState.pos - phA;
+                let offB = this.spState.pos - phB;
+                
+                let wA = 0.5 - 0.5 * Math.cos(2*Math.PI*phA/gSize);
+                let wB = 0.5 - 0.5 * Math.cos(2*Math.PI*phB/gSize);
+                
+                for(let c=0; c<chan; c++) {
+                    const d = out.getChannelData(c);
+                    const b = this.spState.buffer[c];
+                    
+                    const getS = (idx) => {
+                        if(idx<0) idx+=bufLen; if(idx>=bufLen) idx-=bufLen;
+                        const i1 = Math.floor(idx); const i2 = (i1+1)%bufLen;
+                        const f = idx-i1; return b[i1]*(1-f) + b[i2]*f;
+                    };
+                    
+                    d[i] = getS(offA + phA*rate)*wA + getS(offB + phB*rate)*wB;
+                }
+            }
+            if(this.spState.pos % 5000 < bs) updateTimer(this.spState.pos/bufLen);
+        };
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain); gain.connect(this.granularNode); osc.start();
+        this.granularNode.connect(this.fxInput); // Always connect for JIT
+    }
+
+    setAlgo(a) {
+        this.algo = a;
+        if(this.isPlaying) {
+            this.stop();
+            this.play();
+        }
+        toast(`Mode: ${a.toUpperCase()}`);
     }
 
     update(p) {
         Object.assign(this.p, p);
-        if(!this.playing || !this.nodes.src) return;
-        const t = this.ctx.currentTime, ramp = 0.05;
-        
-        // Live updates
-        this.nodes.src.detune.setTargetAtTime(this.p.pitch*100, t, ramp);
-        
-        const fShift = 1 + (this.p.formant/100);
-        [500,1000,2500,3500].forEach((freq,i) => {
-            if(this.nodes.fmt[i]) this.nodes.fmt[i].frequency.setTargetAtTime(freq*fShift, t, ramp);
-        });
-        
-        let targetFreq = 1000;
-        if(this.p.color < 0) { 
-            this.nodes.spec.type = 'lowpass'; 
-            targetFreq = 20000 + (this.p.color*180); 
-        } else { 
-            this.nodes.spec.type = 'highpass'; 
-            targetFreq = 20 + (this.p.color*10); 
+        const t = this.ctx.currentTime; const ramp = 0.05;
+
+        if (this.algo === 'granular') {
+            if (this.mode === 'native' && this.granularNode instanceof AudioWorkletNode) {
+                this.granularNode.parameters.get('pitch').setTargetAtTime(this.p.pitch, t, ramp);
+                let idealGrain = 0.05; 
+                if (this.p.pitch < -5) idealGrain = 0.09;
+                if (this.p.pitch > 5) idealGrain = 0.03;
+                this.granularNode.parameters.get('grainSize').setTargetAtTime(idealGrain, t, ramp);
+            }
+        } else if (this.srcNode && (this.algo === 'classic' || this.algo === 'vocoder')) {
+            if(this.algo === 'classic') {
+                const rate = Math.pow(2, this.p.pitch / 12);
+                this.srcNode.playbackRate.setTargetAtTime(rate, t, ramp);
+            } else {
+                this.srcNode.playbackRate.setTargetAtTime(1.0, t, ramp);
+            }
         }
-        this.nodes.spec.frequency.setTargetAtTime(targetFreq, t, ramp);
-        
-        this.nodes.resMix.gain.setTargetAtTime(this.p.resonance/100, t, ramp);
-        this.nodes.robMix.gain.setTargetAtTime(this.p.robot/100, t, ramp);
-        this.nodes.air.gain.setTargetAtTime(this.p.air, t, ramp);
-        this.nodes.enh.gain.setTargetAtTime(1+(this.p.enhance/100)*0.5, t, ramp);
-        this.nodes.wid.delayTime.setTargetAtTime((this.p.width/100)*0.01, t, ramp);
-    }
 
-    graph(src) {
-        let c = src;
-        this.nodes.src = src;
-        this.nodes.fmt = [];
-        
-        // 1. Formant
-        const ig=this.ctx.createGain(), og=this.ctx.createGain();
-        c.connect(ig);
-        [500,1000,2500,3500].forEach((fr,i) => {
-            const f=this.ctx.createBiquadFilter(); f.type='peaking'; f.Q.value=1; f.gain.value=[0,-2,-4,-8][i];
-            this.nodes.fmt.push(f); ig.connect(f); f.connect(og);
+        const fShift = this.p.formant; 
+        const bases = [400, 1000, 2500];
+        this.fx.formantFilters.forEach((f, i) => {
+            const shiftFactor = Math.pow(2, fShift / 50);
+            f.frequency.setTargetAtTime(bases[i] * shiftFactor, t, ramp);
+            f.gain.setTargetAtTime(Math.abs(fShift/5), t, ramp);
         });
-        c=og;
+        this.fx.formantDry.gain.setTargetAtTime(1 - (Math.abs(fShift)/100), t, ramp);
 
-        // 2. Spectral
-        const sp = this.ctx.createBiquadFilter(); sp.type='peaking'; sp.Q.value=0.5;
-        this.nodes.spec = sp; c.connect(sp); c=sp;
-
-        // 3. Res
-        const rd=this.ctx.createGain(), rw=this.ctx.createGain();
-        const cv=this.ctx.createConvolver(); cv.buffer=this.imp;
-        this.nodes.resMix=rw;
-        c.connect(rd); c.connect(cv); cv.connect(rw);
-        const rm=this.ctx.createGain(); rd.connect(rm); rw.connect(rm); c=rm;
-
-        // 4. Robot
-        const rod=this.ctx.createGain(), row=this.ctx.createGain();
-        const os=this.ctx.createOscillator(); os.frequency.value=50; os.start(0);
-        const car=this.ctx.createGain(); 
-        c.connect(car); os.connect(car.gain);
-        this.nodes.robMix=row;
-        c.connect(rod); car.connect(row);
-        const rom=this.ctx.createGain(); rod.connect(rom); row.connect(rom); c=rom;
-
-        // 5. Air
-        const air = this.ctx.createBiquadFilter(); air.type='highshelf'; air.frequency.value=6000;
-        this.nodes.air = air; c.connect(air); c=air;
-
-        // 6. Width
-        const spl=this.ctx.createChannelSplitter(2), mrg=this.ctx.createChannelMerger(2), del=this.ctx.createDelay();
-        this.nodes.wid=del;
-        c.connect(spl); spl.connect(mrg,0,0); spl.connect(del,1,0); del.connect(mrg,0,1); c=mrg;
-
-        // 7. Enhance
-        const enh=this.ctx.createGain(); this.nodes.enh=enh; c.connect(enh); c=enh;
-
-        c.connect(this.out);
-    }
-
-    play(cb) {
-        if(!this.buffer) return;
-        if(this.playing) this.stop();
+        let robotMix = this.p.robot;
+        if (this.algo === 'vocoder') robotMix = 100;
         
-        const s = this.ctx.createBufferSource(); s.buffer=this.buffer; s.loop=this.loop;
-        s.onended = () => { if(!this.loop && this.playing) { this.playing=false; if(cb)cb(); }};
-        
-        this.out.disconnect(); this.out.connect(this.limiter);
-        this.graph(s); this.update(this.p);
-        
-        s.start(0); this.src=s; this.playing=true;
-    }
+        this.fx.robOsc.frequency.setTargetAtTime(50 + (this.p.pitch * 5) + (this.p.robot * 2), t, ramp);
+        this.fx.robMix.gain.setTargetAtTime(robotMix / 100, t, ramp);
+        this.fx.robDry.gain.setTargetAtTime(1 - (robotMix / 200), t, ramp);
 
-    stop() { if(this.src){try{this.src.stop()}catch(e){}; this.src=null;} this.playing=false; }
-    
-    async load(f) { 
-        const b=await f.arrayBuffer(); 
-        this.buffer=await this.ctx.decodeAudioData(b); 
-        return this.buffer.duration; 
-    }
-    
-    async export() {
-        if(!this.buffer) return;
-        const off = new OfflineAudioContext(2, (this.buffer.duration+1)*44100, 44100);
-        const s = off.createBufferSource(); s.buffer=this.buffer;
-        s.detune.value = this.p.pitch*100;
-        s.connect(off.destination);
-        s.start(0);
-        return this._wav(await off.startRendering());
-    }
-
-    _wav(b) {
-        const n=b.numberOfChannels, l=b.length*n*2+44, u=new ArrayBuffer(l), v=new DataView(u);
-        let p=0; const w=s=>{for(let i=0;i<s.length;i++)v.setUint8(p++,s.charCodeAt(i))};
-        const i32=x=>{v.setUint32(p,x,true);p+=4}, i16=x=>{v.setUint16(p,x,true);p+=2};
-        w('RIFF');i32(l-8);w('WAVE');w('fmt ');i32(16);i16(1);i16(n);i32(b.sampleRate);i32(b.sampleRate*2*n);i16(n*2);i16(16);w('data');i32(l-44);
-        for(let i=0;i<b.length;i++)for(let c=0;c<n;c++){
-            let s=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));
-            v.setInt16(44+(i*n+c)*2,s<0?s*0x8000:s*0x7FFF,true);
+        if(this.p.color < 0) {
+            this.fx.spec.type = 'lowpass'; this.fx.spec.frequency.setTargetAtTime(20000 - (Math.abs(this.p.color) * 190), t, ramp);
+        } else {
+            this.fx.spec.type = 'highpass'; this.fx.spec.frequency.setTargetAtTime(20 + (this.p.color * 20), t, ramp);
         }
-        return new Blob([u],{type:'audio/wav'});
+        this.fx.resMix.gain.setTargetAtTime(this.p.resonance / 100, t, ramp);
+        this.fx.resDry.gain.setTargetAtTime(1 - (this.p.resonance / 200), t, ramp);
+        this.fx.enh.gain.setTargetAtTime(this.p.enhance / 4, t, ramp); 
+        this.fx.widDelay.delayTime.setTargetAtTime((this.p.width / 100) * 0.03, t, ramp);
+    }
+
+    async load(file) {
+        if(this.ctx.state === 'suspended') await this.ctx.resume(); // FORCE WAKE
+        const ab = await file.arrayBuffer();
+        this.buffer = await this.ctx.decodeAudioData(ab);
+        
+        if (this.mode === 'native' && this.granularNode instanceof AudioWorkletNode) {
+            const chData = [];
+            for(let i=0; i<this.buffer.numberOfChannels; i++) chData.push(this.buffer.getChannelData(i));
+            this.granularNode.port.postMessage({type: 'buffer', buffer: chData});
+        } else if (this.mode === 'jit') {
+            const chData = [];
+            for(let i=0; i<this.buffer.numberOfChannels; i++) chData.push(this.buffer.getChannelData(i));
+            this.spState.buffer = chData;
+        }
+        
+        return this.buffer.duration;
+    }
+
+    async play() {
+        if(!this.buffer) return;
+        if(this.ctx.state === 'suspended') await this.ctx.resume(); // FORCE WAKE
+        this.isPlaying = true;
+
+        if(this.mode === 'native') try{this.granularNode.disconnect()}catch(e){}
+        // Note: JIT node stays connected
+        if(this.srcNode){try{this.srcNode.stop(); this.srcNode.disconnect();}catch(e){}}
+
+        if (this.algo === 'granular') {
+            if(this.mode === 'native') {
+                this.granularNode.connect(this.fxInput);
+                this.granularNode.parameters.get('isPlaying').value = 1;
+            }
+            if(this.mode === 'jit') this.spState.isPlaying = true;
+        } else {
+            const s = this.ctx.createBufferSource();
+            s.buffer = this.buffer;
+            s.loop = this.isLooping;
+            s.connect(this.fxInput);
+            s.start(0);
+            s.onended = () => { if(!this.isLooping && this.isPlaying) { this.stop(); document.getElementById('playBtn').click(); } }; 
+            this.srcNode = s;
+            this.update(this.p); 
+        }
+    }
+
+    stop() {
+        this.isPlaying = false;
+        if (this.mode === 'native' && this.granularNode instanceof AudioWorkletNode) {
+            this.granularNode.parameters.get('isPlaying').value = 0;
+        }
+        if (this.mode === 'jit') {
+            this.spState.isPlaying = false;
+        }
+        if (this.srcNode) {
+            try{this.srcNode.stop()}catch(e){}
+            this.srcNode = null;
+        }
+    }
+    
+    toggleLoop() {
+        this.isLooping = !this.isLooping;
+        if(this.srcNode) this.srcNode.loop = this.isLooping;
+        return this.isLooping;
+    }
+
+    _genImpulse(len, decay) {
+        const l = this.ctx.sampleRate * len;
+        const b = this.ctx.createBuffer(2, l, this.ctx.sampleRate);
+        for(let c=0; c<2; c++){
+            const d = b.getChannelData(c);
+            for(let i=0; i<l; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/l, decay);
+        }
+        return b;
+    }
+
+    async exportWav() {
+        if(!this.buffer) return null;
+        return this._recordOutput();
+    }
+    
+    _recordOutput() {
+        const dest = this.ctx.createMediaStreamDestination();
+        this.limiter.connect(dest);
+        const rec = new MediaRecorder(dest.stream);
+        const chunks = [];
+        return new Promise(resolve => {
+            rec.ondataavailable = e => chunks.push(e.data);
+            rec.onstop = () => {
+                this.limiter.disconnect(dest);
+                this.limiter.connect(this.ctx.destination);
+                resolve(new Blob(chunks, {type: 'audio/wav'}));
+            };
+            
+            if(this.algo === 'granular') {
+                if(this.mode === 'native') this.granularNode.port.postMessage({type: 'seek', pos: 0});
+                if(this.mode === 'jit') this.spState.pos = 0;
+            }
+            
+            this.play();
+            rec.start();
+            
+            let dur = this.buffer.duration;
+            if(this.algo === 'classic') dur = dur / Math.pow(2, this.p.pitch/12);
+            
+            setTimeout(() => { this.stop(); rec.stop(); }, dur * 1000 + 500);
+        });
     }
 }
 
-// --- PRESETS ---
+// --- EXTENDED PRESETS ---
 const PRESETS = [
-    {id:'h1',n:'Standard Male',i:'👨',p:{pitch:-2,formant:-10,color:0,resonance:10,robot:0,air:0,width:0,enhance:10}},
-    {id:'h2',n:'Standard Female',i:'👩',p:{pitch:2,formant:15,color:0,resonance:0,robot:0,air:2,width:0,enhance:15}},
-    {id:'h3',n:'Movie Trailer',i:'🎙️',p:{pitch:-5,formant:-15,color:10,resonance:50,robot:0,air:5,width:0,enhance:60}},
-    {id:'h4',n:'Kid',i:'🧒',p:{pitch:5,formant:35,color:0,resonance:0,robot:0,air:0,width:0,enhance:0}},
-    {id:'h5',n:'Old Wizard',i:'🧙‍♂️',p:{pitch:-3,formant:-5,color:-20,resonance:20,robot:0,air:5,width:20,enhance:10}},
-    {id:'r1',n:'Protocol Droid',i:'🤖',p:{pitch:0,formant:0,color:0,resonance:0,robot:100,air:0,width:0,enhance:20}},
-    {id:'r2',n:'Cyberpunk',i:'🕶️',p:{pitch:1,formant:-10,color:20,resonance:0,robot:50,air:0,width:0,enhance:50}},
-    {id:'c1',n:'Orc Warrior',i:'👹',p:{pitch:-6,formant:-30,color:-20,resonance:90,robot:0,air:0,width:20,enhance:60}},
-    {id:'c2',n:'Alien',i:'👽',p:{pitch:9,formant:-20,color:60,resonance:0,robot:40,air:0,width:30,enhance:40}},
-    {id:'e1',n:'Phone Call',i:'☎️',p:{pitch:0,formant:0,color:80,resonance:0,robot:10,air:-10,width:0,enhance:20}},
-    {id:'e2',n:'Megaphone',i:'📢',p:{pitch:0,formant:0,color:70,resonance:0,robot:0,air:-5,width:0,enhance:60}},
-    {id:'h6',n:'Elf',i:'🧝',p:{pitch:4,formant:20,color:10,resonance:0,robot:0,air:0,width:0,enhance:10}},
-    {id:'h7',n:'Giant',i:'🗿',p:{pitch:-10,formant:-40,color:-30,resonance:80,robot:0,air:-10,width:30,enhance:80}},
-    {id:'c3',n:'Ghost',i:'👻',p:{pitch:-1,formant:0,color:-60,resonance:0,robot:30,air:10,width:100,enhance:0}},
-    {id:'r3',n:'Nanobots',i:'🦠',p:{pitch:12,formant:0,color:50,resonance:0,robot:80,air:0,width:50,enhance:30}},
-    {id:'h8',n:'Detective',i:'🕵️',p:{pitch:-2,formant:-5,color:-40,resonance:30,robot:0,air:-2,width:0,enhance:40}},
-    {id:'r4',n:'Mainframe',i:'🖥️',p:{pitch:-8,formant:-20,color:-50,resonance:50,robot:90,air:-10,width:0,enhance:0}},
-    {id:'c4',n:'Zombie',i:'🧟',p:{pitch:-3,formant:-10,color:-40,resonance:20,robot:0,air:10,width:0,enhance:0}},
-    {id:'h9',n:'Soldier',i:'🪖',p:{pitch:-2,formant:-5,color:-10,resonance:10,robot:0,air:0,width:0,enhance:20}},
-    {id:'h10',n:'Queen',i:'👑',p:{pitch:2,formant:10,color:5,resonance:5,robot:0,air:0,width:10,enhance:20}}
+    // Originals
+    {id:'p1',n:'Deep Giant',i:'🗿',p:{pitch:-5,formant:-30,color:-20,resonance:60,robot:0,air:0,width:20,enhance:20}},
+    {id:'p2',n:'Chipmunk',i:'🐿️',p:{pitch:7,formant:30,color:0,resonance:0,robot:0,air:0,width:0,enhance:0}},
+    {id:'p3',n:'Anonymous',i:'🕵️',p:{pitch:-3,formant:-10,color:-40,resonance:10,robot:10,air:10,width:0,enhance:40}},
+    {id:'p4',n:'Female',i:'👩',p:{pitch:2.5,formant:20,color:10,resonance:0,robot:0,air:5,width:0,enhance:30}},
+    {id:'p5',n:'Male',i:'👨',p:{pitch:-2.5,formant:-20,color:-10,resonance:15,robot:0,air:0,width:0,enhance:10}},
+    {id:'p6',n:'Demon',i:'👹',p:{pitch:-8,formant:-40,color:-30,resonance:80,robot:0,air:0,width:50,enhance:50}},
+    {id:'p7',n:'Protocol',i:'🤖',p:{pitch:0,formant:0,color:20,resonance:0,robot:90,air:0,width:0,enhance:30}},
+    {id:'p8',n:'Radio',i:'📻',p:{pitch:0,formant:0,color:80,resonance:0,robot:5,air:30,width:-50,enhance:80}},
+    {id:'p9',n:'Ethereal',i:'👻',p:{pitch:0,formant:0,color:10,resonance:90,robot:0,air:20,width:80,enhance:40}},
+    {id:'p10',n:'Cyberpunk',i:'🕶️',p:{pitch:-2,formant:10,color:40,resonance:20,robot:40,air:0,width:30,enhance:60}},
+    
+    // 35 New Presets
+    {id:'n1',n:'Titan',i:'🪐',p:{pitch:-10,formant:-40,color:-20,resonance:100,robot:0,air:-10,width:50,enhance:50}},
+    {id:'n2',n:'Dwarf',i:'⛏️',p:{pitch:-1,formant:10,color:20,resonance:10,robot:0,air:0,width:0,enhance:30}},
+    {id:'n3',n:'Pixie',i:'🧚',p:{pitch:9,formant:30,color:30,resonance:30,robot:0,air:20,width:20,enhance:20}},
+    {id:'n4',n:'Golem',i:'🧱',p:{pitch:-6,formant:-30,color:-50,resonance:5,robot:5,air:-20,width:10,enhance:40}},
+    {id:'n5',n:'Wraith',i:'🌫️',p:{pitch:-2,formant:10,color:-30,resonance:95,robot:0,air:50,width:80,enhance:10}},
+    {id:'n6',n:'Cyborg',i:'🦾',p:{pitch:0,formant:-5,color:20,resonance:0,robot:60,air:0,width:0,enhance:60}},
+    {id:'n7',n:'Glitch',i:'👾',p:{pitch:12,formant:-50,color:100,resonance:0,robot:90,air:0,width:0,enhance:90}},
+    {id:'n8',n:'Ogre',i:'🧟',p:{pitch:-5,formant:-25,color:-10,resonance:20,robot:0,air:5,width:0,enhance:10}},
+    {id:'n9',n:'Siren',i:'🧜‍♀️',p:{pitch:4,formant:10,color:40,resonance:80,robot:0,air:10,width:60,enhance:40}},
+    {id:'n10',n:'Archon',i:'⚡',p:{pitch:-4,formant:-10,color:30,resonance:70,robot:30,air:20,width:100,enhance:80}},
+    {id:'n11',n:'Goblin',i:'👺',p:{pitch:6,formant:20,color:60,resonance:5,robot:0,air:5,width:0,enhance:10}},
+    {id:'n12',n:'Lich',i:'💀',p:{pitch:-6,formant:20,color:-40,resonance:60,robot:0,air:40,width:40,enhance:50}},
+    {id:'n13',n:'Paladin',i:'🛡️',p:{pitch:-2,formant:-10,color:0,resonance:40,robot:0,air:0,width:10,enhance:60}},
+    {id:'n14',n:'Rogue',i:'🗡️',p:{pitch:0,formant:0,color:10,resonance:0,robot:0,air:-5,width:0,enhance:20}},
+    {id:'n15',n:'Bard',i:'🪕',p:{pitch:2,formant:5,color:20,resonance:20,robot:0,air:0,width:20,enhance:40}},
+    {id:'n16',n:'Dragon',i:'🐉',p:{pitch:-12,formant:-50,color:-30,resonance:80,robot:10,air:30,width:80,enhance:80}},
+    {id:'n17',n:'Hydra',i:'🐍',p:{pitch:-3,formant:-10,color:0,resonance:0,robot:0,air:0,width:100,enhance:0}},
+    {id:'n18',n:'Slime',i:'🦠',p:{pitch:3,formant:-20,color:-50,resonance:10,robot:0,air:0,width:0,enhance:0}},
+    {id:'n19',n:'Elemental',i:'🔥',p:{pitch:0,formant:0,color:50,resonance:50,robot:0,air:80,width:50,enhance:50}},
+    {id:'n20',n:'Shadow',i:'👤',p:{pitch:-4,formant:0,color:-80,resonance:40,robot:0,air:30,width:60,enhance:20}},
+    {id:'n21',n:'Astronaut',i:'🧑‍🚀',p:{pitch:0,formant:0,color:40,resonance:0,robot:0,air:-20,width:0,enhance:40}},
+    {id:'n22',n:'Diver',i:'🤿',p:{pitch:-1,formant:-5,color:-60,resonance:50,robot:0,air:10,width:0,enhance:0}},
+    {id:'n23',n:'Pilot',i:'✈️',p:{pitch:0,formant:0,color:90,resonance:0,robot:0,air:40,width:-30,enhance:80}},
+    {id:'n24',n:'Hacker',i:'💻',p:{pitch:-1,formant:-10,color:20,resonance:0,robot:20,air:0,width:0,enhance:50}},
+    {id:'n25',n:'Sniper',i:'🎯',p:{pitch:-2,formant:0,color:0,resonance:0,robot:0,air:-10,width:0,enhance:50}},
+    {id:'n26',n:'King',i:'👑',p:{pitch:-3,formant:-10,color:0,resonance:30,robot:0,air:0,width:20,enhance:50}},
+    {id:'n27',n:'Jester',i:'🃏',p:{pitch:5,formant:20,color:30,resonance:0,robot:0,air:0,width:0,enhance:20}},
+    {id:'n28',n:'Merchant',i:'💰',p:{pitch:1,formant:5,color:0,resonance:0,robot:0,air:0,width:0,enhance:10}},
+    {id:'n29',n:'Blacksmith',i:'🔨',p:{pitch:-3,formant:-5,color:-10,resonance:20,robot:0,air:0,width:0,enhance:30}},
+    {id:'n30',n:'Witch',i:'🧹',p:{pitch:3,formant:15,color:-20,resonance:40,robot:0,air:10,width:30,enhance:40}},
+    {id:'n31',n:'Vampire',i:'🧛',p:{pitch:-2,formant:10,color:10,resonance:50,robot:0,air:0,width:30,enhance:60}},
+    {id:'n32',n:'Werewolf',i:'🐺',p:{pitch:-6,formant:-15,color:-20,resonance:20,robot:0,air:20,width:10,enhance:30}},
+    {id:'n33',n:'Mummy',i:'🤕',p:{pitch:-4,formant:-10,color:-80,resonance:10,robot:0,air:5,width:0,enhance:0}},
+    {id:'n34',n:'Skeleton',i:'☠️',p:{pitch:4,formant:-20,color:50,resonance:0,robot:0,air:0,width:0,enhance:0}},
+    {id:'n35',n:'Cultist',i:'🕯️',p:{pitch:-5,formant:0,color:-30,resonance:90,robot:0,air:20,width:70,enhance:0}}
 ];
 
-// --- UI LOGIC ---
 const eng = new Engine();
 const $ = id => document.getElementById(id);
 
@@ -621,165 +956,125 @@ function init() {
         const d = document.createElement('div');
         d.className = 'preset-card';
         d.id = `card_${p.id}`;
-        d.innerHTML = `
-            <div class="p-icon">${p.i}</div>
-            <div class="p-info">
-                <div class="p-name">${p.n}</div>
-                <div class="p-cat">PRESET ${p.id.toUpperCase()}</div>
-            </div>
-        `;
-        d.onclick = () => load(p);
+        d.innerHTML = `<div class="p-icon">${p.i}</div><div class="p-info"><div class="p-name">${p.n}</div><div class="p-cat">${p.id.toUpperCase()}</div></div>`;
+        d.onclick = () => loadPreset(p);
         g.appendChild(d);
     });
-    
-    load(PRESETS[0]);
-    viz();
+    setTimeout(() => { loadPreset(PRESETS[0]); viz(); }, 500);
     setupDrop();
 }
 
-function load(p) {
+async function loadPreset(p) {
+    if(eng.ctx.state === 'suspended') await eng.ctx.resume(); // FORCE WAKE
     eng.update(p.p);
-    
-    // UI
-    for(const k in p.p) {
-        const i = document.querySelector(`input[data-p="${k}"]`);
-        if(i) { i.value = p.p[k]; upd(i); }
-    }
-    
+    for(const k in p.p) { const i = document.querySelector(`input[data-p="${k}"]`); if(i) i.value = p.p[k]; }
     document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
-    $(`card_${p.id}`).classList.add('active');
-    toast(`${p.i} ${p.n} Active`);
+    const c = $(`card_${p.id}`); if(c) c.classList.add('active');
+    toast(`${p.i} ${p.n} Loaded`);
 }
 
-function upd(i) {
-    const k=i.dataset.p, v=parseFloat(i.value);
-    // Update numeric display if exists
-    // (In this design we might add them back or rely on slider visual)
-    // We didn't add ID-based numeric spans in this HTML iteration to save space for 3D look,
-    // but the engine update is key.
-    if(eng.playing) eng.update({[k]:v}); else eng.p[k]=v;
-}
+document.querySelectorAll('input[type=range]').forEach(i => {
+    i.addEventListener('input', (e) => { eng.update({[e.target.dataset.p]: parseFloat(e.target.value)}); });
+});
 
-document.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => upd(i));
-
-$('playBtn').onclick = () => {
-    if(eng.playing) { eng.stop(); $('playBtn').textContent='▶'; }
-    else {
-        if(!eng.buffer) return toast('⚠️ Drop Audio File');
-        eng.ctx.resume(); $('playBtn').textContent='⏹';
-        eng.play(() => $('playBtn').textContent='▶');
+$('playBtn').onclick = async () => {
+    if(eng.ctx.state === 'suspended') await eng.ctx.resume(); // FORCE WAKE
+    if(eng.isPlaying) { 
+        eng.stop(); $('playBtn').textContent='▶'; $('playBtn').classList.remove('active'); 
+    } else {
+        if(!eng.buffer) return toast('⚠️ Drop Audio File First');
+        eng.play(); $('playBtn').textContent='⏹'; $('playBtn').classList.add('active');
     }
 };
 
 $('loopBtn').onclick = () => {
-    eng.loop = !eng.loop;
-    if(eng.src) eng.src.loop = eng.loop;
-    $('loopBtn').style.color = eng.loop ? 'var(--primary)' : '#eee';
+    const l = eng.toggleLoop();
+    $('loopBtn').style.color = l ? 'var(--primary)' : '#eee';
+    toast(l ? 'Loop Enabled' : 'Loop Disabled');
 };
 
-// Drag Drop
-function setupDrop() {
-    const z = $('dropArea'), o = $('dropMsg');
-    ['dragenter','dragover','dragleave','drop'].forEach(e => {
-        z.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); });
-    });
-    z.addEventListener('dragenter', () => o.classList.add('active'));
-    z.addEventListener('dragleave', () => o.classList.remove('active'));
-    z.addEventListener('drop', e => {
-        o.classList.remove('active');
-        handle(e.dataTransfer.files[0]);
-    });
+function updateTimer(progress) {
+    if(!eng.buffer) return;
+    const t = eng.buffer.duration * progress;
+    $('timer').textContent = `${Math.floor(t/60)}:${Math.floor(t%60).toString().padStart(2,'0')}`;
 }
 
-$('fileIn').onchange = e => handle(e.target.files[0]);
+function triggerUpload() {
+    eng.ctx.resume(); 
+    document.getElementById('fileIn').click();
+    event.stopPropagation();
+}
 
-async function handle(f) {
-    if(f && f.type.startsWith('audio')) {
-        toast('Loading...');
-        const d = await eng.load(f);
-        $('timer').textContent = `${Math.floor(d/60)}:${Math.floor(d%60).toString().padStart(2,'0')}`;
-        toast('Audio Loaded');
+function setupDrop() {
+    const z = $('dropArea'), o = $('dropMsg');
+    ['dragenter','dragover','dragleave','drop'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); }));
+    z.addEventListener('dragenter', () => o.classList.add('active'));
+    z.addEventListener('dragleave', (e) => { if(e.target===z) o.classList.remove('active'); });
+    z.addEventListener('drop', e => { o.classList.remove('active'); handleFile(e.dataTransfer.files[0]); });
+}
+
+$('fileIn').onchange = e => { handleFile(e.target.files[0]); e.target.value = ''; };
+
+async function handleFile(f) {
+    if(eng.ctx.state === 'suspended') await eng.ctx.resume(); // FORCE WAKE
+    if(f && (f.type.startsWith('audio') || /\.(wav|mp3|ogg|m4a|webm)$/i.test(f.name))) {
+        toast('Loading Audio...');
+        try {
+            const d = await eng.load(f);
+            $('timer').textContent = `0:00`; 
+            toast(`Ready: ${Math.floor(d/60)}:${Math.floor(d%60).toString().padStart(2,'0')}`);
+        } catch(e) {
+            console.error(e); toast("Error: " + e.message);
+        }
+    } else if (f) {
+        toast('⚠️ Invalid File Type');
     }
 }
 
-// Rec
-let globalRec, ch=[];
+let mediaRec, chunks = [];
 $('recBtn').onclick = async () => {
-    if(globalRec && globalRec.state==='recording') { globalRec.stop(); $('recBtn').classList.remove('active'); }
+    if(eng.ctx.state === 'suspended') await eng.ctx.resume(); // FORCE WAKE
+    if(mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); $('recBtn').classList.remove('active'); }
     else {
+        eng.ctx.resume();
         try {
-            const s = await navigator.mediaDevices.getUserMedia({audio:true});
-            globalRec = new MediaRecorder(s); ch=[];
-            globalRec.ondataavailable = e => ch.push(e.data);
-            globalRec.onstop = async () => {
-                const b = await new Blob(ch).arrayBuffer();
-                const ab = await eng.ctx.decodeAudioData(b);
-                eng.buffer = ab;
-                $('timer').textContent = `${Math.floor(ab.duration/60)}:${Math.floor(ab.duration%60).toString().padStart(2,'0')}`;
-                toast('Recorded');
-                s.getTracks().forEach(t=>t.stop());
-            };
-            globalRec.start(); $('recBtn').classList.add('active');
-        } catch(e) { toast('Mic Error'); }
+            const s = await navigator.mediaDevices.getUserMedia({audio: true});
+            mediaRec = new MediaRecorder(s); chunks = [];
+            mediaRec.ondataavailable = e => chunks.push(e.data);
+            mediaRec.onstop = async () => { handleFile(new File([new Blob(chunks)], "rec.webm", {type: 'audio/webm'})); s.getTracks().forEach(t=>t.stop()); };
+            mediaRec.start(); $('recBtn').classList.add('active'); toast('Recording...');
+        } catch(e) { toast('Mic Blocked'); }
     }
 };
 
 $('exportBtn').onclick = async () => {
-    if(!eng.buffer) return;
-    toast('Rendering...');
-    const b = await eng.export();
-    const u = URL.createObjectURL(b);
-    const a = document.createElement('a'); a.href=u; a.download=`vox_${Date.now()}.wav`; a.click();
-    toast('Downloaded');
+    if(!eng.buffer) return; toast('Rendering...'); eng.stop();
+    const b = await eng.exportWav();
+    if(b) { const a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`Vox_${Date.now()}.wav`; a.click(); toast('Downloaded'); }
 };
 
 function randomize() {
-    const rand = (mn, mx) => Math.round(Math.random()*(mx-mn)+mn);
-    const p = {
-        pitch: rand(-12,12), formant: rand(-50,50), color: rand(-50,50),
-        resonance: Math.random()>.5?rand(0,100):0, robot: Math.random()>.8?rand(0,100):0,
-        air: rand(-10,10), width: rand(0,100), enhance: rand(0,100)
-    };
-    eng.update(p);
-    for(const k in p) {
-        const i = document.querySelector(`input[data-p="${k}"]`);
-        if(i) { i.value = p[k]; upd(i); }
-    }
-    toast('🎲 Randomized');
+    const rInt = (n,x) => Math.floor(Math.random()*(x-n)+n);
+    const p = { pitch: rInt(-12,12), formant: rInt(-40,40), color: rInt(-80,80), resonance: Math.random()>.5?rInt(0,80):0, robot: Math.random()>.8?rInt(0,100):0, air: rInt(-10,10), width: rInt(0,60), enhance: rInt(0,60) };
+    eng.update(p); loadPreset({id:'rnd', n:'Custom Random', i:'🎲', p:p});
 }
 
 function toast(m) { const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2000); }
 
 function viz() {
     requestAnimationFrame(viz);
-    const c=$('viz'), ctx=c.getContext('2d');
-    c.width=c.offsetWidth; c.height=c.offsetHeight;
-    const w=c.width, h=c.height;
-    ctx.clearRect(0,0,w,h);
-    
-    if(eng.playing) {
-        const bin=eng.anl.frequencyBinCount, data=new Uint8Array(bin);
-        eng.anl.getByteFrequencyData(data);
-        const bars=64, step=Math.floor(bin/bars), bw=w/bars;
-        
-        // Neon Glow
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "rgba(0, 255, 213, 0.5)";
-        
-        const g=ctx.createLinearGradient(0,h,0,0);
-        g.addColorStop(0,'#00ffd5'); g.addColorStop(1,'#bc13fe');
-        ctx.fillStyle=g;
-        
-        for(let i=0; i<bars; i++) {
-            const v = (data[i*step]/255)*h*0.9;
-            ctx.fillRect(i*bw + 2, h-v, bw-4, v);
-        }
-        ctx.shadowBlur = 0;
+    const c=$('viz'), x=c.getContext('2d'), w=c.width=c.offsetWidth, h=c.height=c.offsetHeight;
+    x.clearRect(0,0,w,h);
+    if(eng.isPlaying) {
+        const b=eng.anl.frequencyBinCount, d=new Uint8Array(b); eng.anl.getByteFrequencyData(d);
+        x.shadowBlur=15; x.shadowColor="rgba(0,255,213,0.6)";
+        const g=x.createLinearGradient(0,h,0,0); g.addColorStop(0,'#00ffd5'); g.addColorStop(1,'#bc13fe'); x.fillStyle=g;
+        for(let i=0;i<64;i++) { const v=(d[Math.floor(i/64*b*0.8)]/255)*h*0.9; if(v>5) x.fillRect(i*(w/64)+2,h-v,(w/64)-4,v); }
+        x.shadowBlur=0;
     } else {
-        ctx.strokeStyle='#333'; ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+        x.strokeStyle='rgba(255,255,255,0.1)'; x.lineWidth=2; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
     }
 }
-
 init();
 </script>
 </body>
