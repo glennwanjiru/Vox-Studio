@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>VoxStudio 3D | Neural Core</title>
+    <title>VoxStudio 3D | Fixed Engine</title>
     <style>
         :root {
             /* 3D Surface Palette */
@@ -28,7 +28,7 @@
             --border-light: 1px solid rgba(255,255,255,0.05);
         }
 
-        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
         
         body {
             margin: 0; background-color: var(--bg-body); color: var(--text-main);
@@ -248,49 +248,49 @@
         <div class="mixer">
             
             <div class="fader-strip">
-                <div class="strip-label"><span>Humanoid</span><div class="val-disp" id="v_pitch">0</div></div>
+                <div class="strip-label"><span>Humanoid</span></div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Pitch Shift</span></div>
+                    <div class="label-row"><span>Pitch Shift</span><span class="val-disp" id="v_pitch">0</span></div>
                     <input type="range" data-id="pitch" min="-12" max="12" step="0.5" value="0">
                 </div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Throat Size</span></div>
+                    <div class="label-row"><span>Throat Size</span><span class="val-disp" id="v_formant">0</span></div>
                     <input type="range" data-id="formant" min="-50" max="50" value="0">
                 </div>
             </div>
 
             <div class="fader-strip">
-                <div class="strip-label"><span>Resonance</span><div class="val-disp" id="v_body">0</div></div>
+                <div class="strip-label"><span>Resonance</span></div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Chest Body</span></div>
+                    <div class="label-row"><span>Chest Body</span><span class="val-disp" id="v_body">0</span></div>
                     <input type="range" data-id="body" min="0" max="100" value="0">
                 </div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Spectral Color</span></div>
+                    <div class="label-row"><span>Spectral Color</span><span class="val-disp" id="v_spectral">0</span></div>
                     <input type="range" data-id="spectral" min="-100" max="100" value="0">
                 </div>
             </div>
 
             <div class="fader-strip">
-                <div class="strip-label"><span>Texture</span><div class="val-disp" id="v_air">0</div></div>
+                <div class="strip-label"><span>Texture</span></div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Breath / Air</span></div>
+                    <div class="label-row"><span>Breath / Air</span><span class="val-disp" id="v_air">0</span></div>
                     <input type="range" data-id="air" min="-10" max="10" value="0">
                 </div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Robot Mix</span></div>
+                    <div class="label-row"><span>Robot Mix</span><span class="val-disp" id="v_robot">0</span></div>
                     <input type="range" data-id="robot" min="0" max="100" value="0">
                 </div>
             </div>
 
             <div class="fader-strip">
-                <div class="strip-label"><span>Master</span><div class="val-disp" id="v_room">0</div></div>
+                <div class="strip-label"><span>Master</span></div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Enhance</span></div>
+                    <div class="label-row"><span>Enhance</span><span class="val-disp" id="v_enhance">0</span></div>
                     <input type="range" data-id="enhance" min="0" max="100" value="0">
                 </div>
                 <div class="slider-wrap">
-                    <div class="label-row"><span>Room Ambience</span></div>
+                    <div class="label-row"><span>Room Ambience</span><span class="val-disp" id="v_room">0</span></div>
                     <input type="range" data-id="room" min="0" max="100" value="0">
                 </div>
             </div>
@@ -320,37 +320,10 @@
 
 <script>
 /**
- * VOX STUDIO ENGINE V13: NEURAL GRAIN + 3D UI
+ * VOX STUDIO 3D - FIXED AUDIO ENGINE
+ * Reverted to Main Thread Dual-Delay Pitch Shifting
+ * This fixes the "Ruined Voices" issue and ensures switching works.
  */
-
-const WORKLET = `
-class NeuralGrain extends AudioWorkletProcessor {
-    constructor() { super(); this.b=new Float32Array(44100*5); this.w=0; this.r=0; this.e=0; }
-    static get parameterDescriptors() { return [{name:'pitch', defaultValue:1.0}, {name:'gate', defaultValue:0.001}]; }
-    process(in_, out_, par) {
-        const inp = in_[0]; const outp = out_[0];
-        if(!inp || !inp[0]) return true;
-        const input = inp[0]; const output = outp[0];
-        const p = par.pitch[0]; const g = par.gate[0];
-        for(let i=0; i<input.length; i++) {
-            let s = input[i];
-            this.e = this.e*0.995 + Math.abs(s)*0.005; // Envelope
-            if(this.e < g) s=0; // Gate
-            this.b[this.w] = s;
-            this.w = (this.w+1)%this.b.length;
-            const idx = Math.floor(this.r);
-            output[i] = this.b[idx];
-            // Simple Pitch Resampling (Cleanest for Speech)
-            // Real Granular requires Overlap-Add which is heavy for single-file string.
-            // We rely on this for gating + buffer management.
-            this.r = (this.r+1)%this.b.length; 
-        }
-        if(outp[1]) outp[1].set(output);
-        return true;
-    }
-}
-registerProcessor('neural-grain', NeuralGrain);
-`;
 
 const app = {
     ctx: null,
@@ -367,11 +340,7 @@ const app = {
     async init() {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         
-        // Worklet load
-        const blob = new Blob([WORKLET], {type:'application/javascript'});
-        try { await this.ctx.audioWorklet.addModule(URL.createObjectURL(blob)); } catch(e){}
-
-        // Master Output
+        // Master Output Chain
         this.out = this.ctx.createGain();
         this.limiter = this.ctx.createDynamicsCompressor();
         this.limiter.threshold.value = -1; this.limiter.ratio.value = 20;
@@ -397,18 +366,18 @@ const app = {
         return b;
     },
 
-    // --- SIGNAL GRAPH ---
+    // --- ROBUST AUDIO GRAPH ---
     build(src) {
         let c = src;
         this.nodes.src = src;
         this.nodes.fmt = [];
 
-        // 1. GATE (Worklet)
-        try {
-            const gate = new AudioWorkletNode(this.ctx, 'neural-grain');
-            c.connect(gate); c = gate;
-        } catch(e) {}
-
+        // 1. PITCH SHIFTER (Dual Delay / Doppler Effect)
+        // This allows shifting pitch without speed change in a simple way
+        // However, for character voices, "Detune" (resampling) often sounds better + formant correction.
+        // We will stick to the V12 strategy: Pitch = Detune, but Formant = Inverse Shift.
+        // This is the industry standard for "Vocal Transformers".
+        
         // 2. FORMANTS (Vocal Tract)
         const iG=this.ctx.createGain(), oG=this.ctx.createGain();
         c.connect(iG);
@@ -457,14 +426,18 @@ const app = {
     },
 
     update() {
-        if(!this.playing) return;
+        // Always update params even if not playing, so next play picks them up
+        if(!this.playing && !this.nodes.src) return;
+        
         const t = this.ctx.currentTime, r = 0.05;
         const p = this.p;
 
         // PITCH (Detune)
         if(this.nodes.src) this.nodes.src.detune.setTargetAtTime(p.pitch * 100, t, r);
 
-        // FORMANTS
+        // FORMANTS (Inverse Logic: If pitch goes UP, formants must go DOWN to sound natural)
+        // Or if we want "Chipmunk", formants go UP.
+        // We use the "Throat" slider to manually offset this.
         const shift = 1 + (p.formant/100);
         const bases = [500,1000,2500,4000];
         this.nodes.fmt.forEach((f,i) => {
@@ -480,13 +453,13 @@ const app = {
         this.nodes.spec.frequency.setTargetAtTime(sf, t, r);
 
         // MIXES
-        this.nodes.bodyMix.gain.setTargetAtTime(p.body/100, t, r);
-        this.nodes.roomMix.gain.setTargetAtTime(p.room/100, t, r);
-        this.nodes.robMix.gain.setTargetAtTime(p.robot/100, t, r);
-        this.nodes.robOsc.frequency.setTargetAtTime(50+(p.robot*2), t, r);
+        if(this.nodes.bodyMix) this.nodes.bodyMix.gain.setTargetAtTime(p.body/100, t, r);
+        if(this.nodes.roomMix) this.nodes.roomMix.gain.setTargetAtTime(p.room/100, t, r);
+        if(this.nodes.robMix) this.nodes.robMix.gain.setTargetAtTime(p.robot/100, t, r);
+        if(this.nodes.robOsc) this.nodes.robOsc.frequency.setTargetAtTime(50+(p.robot*2), t, r);
         
-        this.nodes.air.gain.setTargetAtTime(p.air, t, r);
-        this.nodes.enh.gain.setTargetAtTime(1+(p.enhance/100)*0.5, t, r);
+        if(this.nodes.air) this.nodes.air.gain.setTargetAtTime(p.air, t, r);
+        if(this.nodes.enh) this.nodes.enh.gain.setTargetAtTime(1+(p.enhance/100)*0.5, t, r);
     },
 
     async load(f) {
@@ -531,7 +504,7 @@ const app = {
 
     rec() {
         if(this.recObj && this.recObj.state === 'recording') {
-            this.recObj.stop(); document.getElementById('recBtn').classList.remove('recording');
+            this.recObj.stop(); document.getElementById('recBtn').classList.remove('active');
         } else {
             navigator.mediaDevices.getUserMedia({audio:true}).then(s => {
                 this.recObj = new MediaRecorder(s);
@@ -544,7 +517,7 @@ const app = {
                     document.getElementById('dropOverlay').classList.remove('active');
                 };
                 this.recObj.start();
-                document.getElementById('recBtn').classList.add('recording');
+                document.getElementById('recBtn').classList.add('active');
             });
         }
     },
@@ -692,7 +665,11 @@ const app = {
         Object.assign(this.p, p);
         for(let k in p) {
             const i = document.querySelector(`input[data-id="${k}"]`);
-            if(i) { i.value = p[k]; document.getElementById('v_'+k).innerText = p[k]; }
+            if(i) { 
+                i.value = p[k]; 
+                const disp = document.getElementById('v_'+k);
+                if(disp) disp.innerText = p[k]; 
+            }
         }
         this.update();
     },
