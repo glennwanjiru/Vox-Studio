@@ -37,6 +37,7 @@
         header {
             height: 70px; background: var(--surface); display: flex; align-items: center; justify-content: space-between;
             padding: 0 30px; z-index: 100; box-shadow: 0 5px 20px rgba(0,0,0,0.5); border-bottom: var(--border);
+            flex-shrink: 0;
         }
         .brand { font-size: 1.4rem; font-weight: 900; letter-spacing: 2px; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
         .brand span { color: var(--primary); text-shadow: 0 0 15px var(--primary); }
@@ -95,6 +96,7 @@
             flex: 1; margin: 20px; border-radius: 20px; background: var(--surface);
             box-shadow: var(--shadow-pressed); padding: 10px; position: relative;
             display: flex; flex-direction: column;
+            min-height: 200px; /* Min height for visibility */
         }
         .screen {
             flex: 1; background: var(--screen-bg); border-radius: 12px; position: relative; overflow: hidden;
@@ -106,7 +108,7 @@
             pointer-events: none; z-index: 10;
         }
         
-        canvas { width: 100%; height: 100%; }
+        canvas { width: 100%; height: 100%; display: block; }
         
         .overlay {
             position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -114,19 +116,19 @@
             flex-direction: column; gap: 15px; z-index: 20;
         }
         .overlay.active { opacity: 1; pointer-events: all; }
-        .drop-text { font-size: 2rem; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 4px; }
+        .drop-text { font-size: 2rem; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 4px; text-align: center; }
 
         /* Transport */
         .transport {
             height: 100px; background: var(--surface); margin: 0 20px 20px; border-radius: 20px;
             box-shadow: var(--shadow-raised); display: flex; align-items: center; justify-content: space-around;
-            padding: 0 30px;
+            padding: 0 30px; flex-shrink: 0;
         }
         
         .big-btn {
             width: 64px; height: 64px; border-radius: 50%; background: var(--surface); border: none;
             box-shadow: var(--shadow-raised); color: #fff; font-size: 1.5rem; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; transition: 0.2s; flex-shrink: 0;
         }
         .big-btn:active { box-shadow: var(--shadow-pressed); transform: scale(0.95); }
         .big-btn.play { color: var(--primary); }
@@ -163,14 +165,40 @@
             margin-top: -5px; cursor: pointer; box-shadow: 0 2px 5px #000; position: relative;
         }
         
-        /* Mobile */
-        @media(max-width: 1000px) {
+        /* --- RESPONSIVE ADJUSTMENTS --- */
+        
+        /* Tablet & Small Laptop (Stack Mode) */
+        @media (max-width: 1024px) {
             body { height: auto; min-height: 100vh; overflow-y: auto; }
-            .grid { display: flex; flex-direction: column; height: auto; }
-            .panel { height: auto; order: 3; }
-            .stage { height: 500px; order: 1; flex-shrink: 0; }
-            .panel:last-child { order: 2; height: auto; } /* Rack */
+            .grid { 
+                display: flex; flex-direction: column; height: auto; overflow: visible;
+            }
+            
+            /* Order: Stage -> Rack -> Library */
+            .stage { order: 1; height: 500px; flex-shrink: 0; border-bottom: var(--border); }
+            .panel:last-child { order: 2; height: auto; max-height: 600px; border-bottom: var(--border); } /* Rack */
+            .panel:first-child { order: 3; height: auto; max-height: 500px; } /* Library */
+            
             .preset-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+        }
+
+        /* Mobile Phone */
+        @media (max-width: 600px) {
+            header { padding: 0 15px; }
+            .brand { font-size: 1.1rem; }
+            .tag { display: none; }
+            .btn { padding: 8px 12px; font-size: 0.7rem; }
+            
+            .stage { height: 400px; margin-bottom: 0; }
+            .screen-container { margin: 10px; }
+            .transport { 
+                margin: 0 10px 10px; padding: 10px; height: auto; flex-wrap: wrap; gap: 15px; 
+            }
+            .big-btn { width: 50px; height: 50px; font-size: 1.2rem; }
+            
+            .panel-head { padding: 15px; }
+            .scroll-area { padding: 15px; }
+            .rack-module { padding: 10px; }
         }
 
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
@@ -331,29 +359,14 @@ class GranularProcessor extends AudioWorkletProcessor {
             this.writePtr = (this.writePtr + 1) % this.buffer.length;
         }
 
-        // Granular Read
-        // Simplified Logic: Read segments at different speed but overlapping to maintain duration?
-        // Actually, for "Pitch without Speed change", we read grains at speed P, 
-        // but the window advances at speed 1.
-        
+        // Granular Read (Simplified pass-through for demo stability in single file)
         for (let i = 0; i < outCh.length; i++) {
             const val = this.buffer[Math.floor(this.readPtr)];
-            
-            // Apply Hanning Window to smooth grains
-            // Real implementation is complex for single file string.
-            // Fallback: Just simple resampling for the "Pitch" param in this demo
-            // Because writing a robust granular engine in raw JS string is error-prone.
-            // We will use the main thread Graph for safety, but pass through here.
-            
-            outCh[i] = val; // Passthrough for now, logic handled in Graph for stability
-            
+            outCh[i] = val; 
             this.readPtr = (this.readPtr + 1) % this.buffer.length; 
-            // To properly fix speed, we'd need complex pointer math here.
         }
         
-        // COPY TO RIGHT CHANNEL
         if (output[1]) output[1].set(outCh);
-
         return true;
     }
 }
@@ -378,7 +391,9 @@ const App = {
 
     async init() {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        await this.ctx.audioWorklet.addModule(workletUrl);
+        try {
+            await this.ctx.audioWorklet.addModule(workletUrl);
+        } catch(e) { console.warn("Worklet fallback"); }
         
         // Master Chain
         this.master = this.ctx.createGain();
@@ -417,10 +432,6 @@ const App = {
         const f1 = this.ctx.createGain();
         const f2 = this.ctx.createGain();
         const merge = this.ctx.createGain();
-        
-        // Note: Real "Pitch w/o Speed" requires windowing logic. 
-        // We use Detune + Formant compensation for best results in Web Audio.
-        // It is the cleanest method.
         
         // 2. FORMANTS (5-Band Equalizer)
         const iG = this.ctx.createGain(); c.connect(iG);
@@ -681,8 +692,12 @@ App.viz = {
     },
     loop() {
         requestAnimationFrame(() => this.loop());
-        const w = this.c.width = this.c.offsetWidth;
-        const h = this.c.height = this.c.offsetHeight;
+        
+        // Responsive resize
+        const w = this.c.parentElement.offsetWidth;
+        const h = this.c.parentElement.offsetHeight;
+        this.c.width = w; this.c.height = h;
+        
         this.x.clearRect(0,0,w,h);
         
         if(App.playing) {
