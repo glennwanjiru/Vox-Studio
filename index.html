@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VoxStudio 3D | Next-Gen Audio</title>
+    <style>
+        :root {
+            /* 3D Surface Colors */
+            --bg-body: #1e1e24;
+            --surface: #2b2b36;
+            --surface-dark: #23232c;
+            --screen-bg: #0a0a0f;
+            
+            /* Accents */
+            --primary: #00ffd5;
+            --primary-glow: rgba(0, 255, 213, 0.5);
+            --accent: #bc13fe;
+            --text-main: #ececec;
+            --text-dim: #7aa;
+            
+            /* 3D Shadows (Neumorphic Dark) */
+            --shadow-raised: 6px 6px 12px #15151a, -6px -6px 12px #353540;
+            --shadow-pressed: inset 4px 4px 8px #15151a, inset -4px -4px 8px #353540;
+            --shadow-screen: inset 5px 5px 15px #000000;
+            --border-highlight: 1px solid rgba(255,255,255,0.08);
+        }
+
+        * { box-sizing: border-box; user-select: none; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- 3D HEADER --- */
+        header {
+            height: 70px;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 100;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .brand { 
+            font-size: 1.5rem; font-weight: 900; letter-spacing: 2px; 
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(135deg, #fff 0%, #aaa 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        
+        .header-actions { display: flex; gap: 20px; }
+
+        /* 3D Buttons */
+        .btn-3d {
+            background: var(--surface);
+            color: var(--text-dim);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-raised);
+            transition: all 0.15s ease;
+            display: flex; align-items: center; gap: 8px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-3d:hover { transform: translateY(-2px); color: var(--primary); }
+        .btn-3d:active { transform: translateY(2px); box-shadow: var(--shadow-pressed); color: var(--primary); }
+        
+        .btn-3d.cta { color: var(--primary); }
+
+        /* --- MAIN CONSOLE LAYOUT --- */
+        .console-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr; /* Library | Main Desk */
+            grid-template-rows: 1fr;
+            flex: 1;
+            overflow: hidden;
+            padding: 20px;
+            gap: 25px;
+        }
+
+        /* --- LEFT: PRESET RACK --- */
+        .preset-rack {
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: var(--shadow-pressed); /* Inset look for the container */
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .rack-title { 
+            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; 
+            color: var(--text-dim); margin-bottom: 20px; text-align: center; font-weight: 800;
+        }
+
+        .preset-scroll { 
+            overflow-y: auto; padding: 5px; flex: 1; 
+            /* Hide Scrollbar visually but allow scroll */
+            scrollbar-width: none; 
+        }
+        .preset-scroll::-webkit-scrollbar { display: none; }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .preset-card {
+            background: var(--surface);
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            box-shadow: var(--shadow-raised);
+            display: flex; align-items: center; gap: 15px;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .preset-card:hover { transform: translateX(5px); }
+        .preset-card:active { box-shadow: var(--shadow-pressed); transform: scale(0.98); }
+        
+        .preset-card.active {
+            box-shadow: var(--shadow-pressed);
+            border: 1px solid rgba(0, 255, 213, 0.1);
+        }
+        .preset-card.active .p-icon { transform: scale(1.2); text-shadow: 0 0 10px var(--primary); }
+        .preset-card.active .p-name { color: var(--primary); }
+
+        .p-icon { font-size: 1.5rem; transition: transform 0.2s; }
+        .p-info { display: flex; flex-direction: column; }
+        .p-name { font-weight: 700; font-size: 0.9rem; color: #ddd; }
+        .p-cat { font-size: 0.7rem; color: #666; text-transform: uppercase; margin-top: 2px; }
+
+        /* --- RIGHT: MAIN DECK --- */
+        .main-deck {
+            display: grid;
+            grid-template-rows: 280px 1fr 100px; /* Viz | Controls | Transport */
+            gap: 25px;
+            overflow: hidden;
+        }
+
+        /* 1. VISUALIZER SCREEN (Inset 3D) */
+        .screen-bezel {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: var(--shadow-raised);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .screen-glass {
+            flex: 1;
+            background: var(--screen-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow-screen);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        
+        /* Scanline effect */
+        .screen-glass::after {
+            content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none; z-index: 10;
+        }
+
+        canvas { width: 100%; height: 100%; }
+
+        .drop-msg {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 5px;
+            opacity: 0; transition: 0.3s; z-index: 20; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+        }
+        .drop-msg.active { opacity: 1; }
+
+        /* 2. CONTROL BOARD (Mixing Desk) */
+        .control-board {
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: var(--shadow-pressed); /* Inset feels like a tray */
+            padding: 25px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .fader-group {
+            background: var(--surface-dark);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: var(--shadow-raised);
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .fader-title { 
+            font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; font-weight: 800; letter-spacing: 1px; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 5px;
+            display: flex; justify-content: space-between;
+        }
+
+        .slider-row { margin-bottom: 15px; }
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.75rem; font-weight: 600; color: #ccc; }
+        .val-disp { color: var(--primary); font-family: monospace; text-shadow: 0 0 5px var(--primary-glow); }
+
+        /* 3D Sliders */
+        input[type=range] {
+            width: 100%; -webkit-appearance: none; background: transparent; cursor: pointer;
+        }
+        /* Track */
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 8px;
+            background: #111;
+            border-radius: 4px;
+            box-shadow: inset 1px 1px 2px #000, inset -1px -1px 2px #333;
+        }
+        /* Thumb (Fader Cap) */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 30px;
+            background: linear-gradient(180deg, #444, #222);
+            border-radius: 4px; margin-top: -6px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.2);
+            border: 1px solid #111;
+            position: relative;
+        }
+        /* Thumb Accent Line */
+        input[type=range]::-webkit-slider-thumb::after {
+            content: ''; position: absolute; top: 50%; left: 10%; right: 10%; height: 2px; background: var(--primary);
+        }
+
+        /* 3. TRANSPORT BAR (Physical Buttons) */
+        .transport-bar {
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: var(--shadow-raised);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+        }
+
+        .transport-group { display: flex; align-items: center; gap: 25px; }
+
+        .big-btn {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: var(--surface);
+            color: #eee;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-raised);
+            transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .big-btn:hover { transform: translateY(-2px); color: var(--primary); }
+        .big-btn:active { transform: translateY(2px); box-shadow: var(--shadow-pressed); }
+        
+        .big-btn.play { color: var(--primary); }
+        .big-btn.rec.active { color: #ff3366; text-shadow: 0 0 10px #ff3366; box-shadow: var(--shadow-pressed); }
+
+        .lcd-display {
+            background: #000;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            color: var(--primary);
+            text-shadow: 0 0 5px var(--primary);
+            box-shadow: inset 2px 2px 5px #111;
+            border: 1px solid #333;
+        }
+
+        /* --- MOBILE LAYOUT --- */
+        @media (max-width: 1000px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; }
+            .console-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                display: flex; flex-direction: column;
+                height: auto;
+            }
+            .preset-rack { height: 300px; order: 3; }
+            .main-deck { display: flex; flex-direction: column; height: auto; order: 1; }
+            .screen-bezel { height: 250px; }
+            .transport-bar { padding: 20px; margin-bottom: 20px; }
+        }
+
+        .toast {
+            position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
+            background: var(--surface); padding: 10px 30px; border-radius: 50px;
+            color: var(--primary); font-weight: 700; box-shadow: var(--shadow-raised);
+            opacity: 0; pointer-events: none; transition: 0.3s; z-index: 200; border: 1px solid #333;
+        }
+        .toast.show { opacity: 1; top: 100px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">VOXSTUDIO <span style="font-weight:300; font-size:0.8em; color:var(--primary)">3D</span></div>
+    <div class="header-actions">
+        <button class="btn-3d" onclick="randomize()">🎲 Random</button>
+        <button class="btn-3d" onclick="saveCustom()">💾 Save</button>
+        <button class="btn-3d cta" id="exportBtn">Export WAV</button>
+    </div>
+</header>
+
+<div class="console-grid">
+    
+    <!-- LEFT: PRESET CARTRIDGES -->
+    <aside class="preset-rack">
+        <div class="rack-title">Voice Database</div>
+        <div class="preset-scroll">
+            <div class="preset-grid" id="presetContainer">
+                <!-- JS Generated -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- RIGHT: MAIN DECK -->
+    <main class="main-deck">
+        
+        <!-- VISUALIZER SCREEN -->
+        <div class="screen-bezel" id="dropArea">
+            <div class="drop-msg" id="dropMsg">DROP FILE</div>
+            <div class="screen-glass">
+                <canvas id="viz"></canvas>
+            </div>
+            <div class="toast" id="toast">System Ready</div>
+        </div>
+
+        <!-- CONTROL BOARD -->
+        <div class="control-board">
+            <!-- GROUP 1: PITCH -->
+            <div class="fader-group">
+                <div class="fader-title"><span>Identity</span><div class="val-disp" id="val_pitch">0</div></div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Pitch</span></div>
+                    <input type="range" data-p="pitch" min="-12" max="12" step="0.5" value="0">
+                </div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Formant</span></div>
+                    <input type="range" data-p="formant" min="-50" max="50" value="0">
+                </div>
+            </div>
+
+            <!-- GROUP 2: TONE -->
+            <div class="fader-group">
+                <div class="fader-title"><span>Timbre</span><div class="val-disp" id="val_color">0</div></div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Spectral</span></div>
+                    <input type="range" data-p="color" min="-100" max="100" value="0">
+                </div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Resonance</span></div>
+                    <input type="range" data-p="resonance" min="0" max="100" value="0">
+                </div>
+            </div>
+
+            <!-- GROUP 3: FX -->
+            <div class="fader-group">
+                <div class="fader-title"><span>Modulation</span><div class="val-disp" id="val_robot">0</div></div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Robot Mix</span></div>
+                    <input type="range" data-p="robot" min="0" max="100" value="0">
+                </div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Air/Noise</span></div>
+                    <input type="range" data-p="air" min="-10" max="10" value="0">
+                </div>
+            </div>
+
+            <!-- GROUP 4: MASTER -->
+            <div class="fader-group">
+                <div class="fader-title"><span>Mastering</span><div class="val-disp" id="val_enhance">0</div></div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Width</span></div>
+                    <input type="range" data-p="width" min="0" max="100" value="0">
+                </div>
+                <div class="slider-row">
+                    <div class="label-row"><span>Enhance</span></div>
+                    <input type="range" data-p="enhance" min="0" max="100" value="0">
+                </div>
+            </div>
+        </div>
+
+        <!-- TRANSPORT -->
+        <div class="transport-bar">
+            <div class="transport-group">
+                <button class="big-btn" onclick="document.getElementById('fileIn').click()">📂</button>
+                <input type="file" id="fileIn" style="display:none" accept="audio/*">
+            </div>
+            
+            <div class="transport-group">
+                <button class="big-btn rec" id="recBtn">●</button>
+                <button class="big-btn play" id="playBtn">▶</button>
+                <button class="big-btn" id="loopBtn" style="font-size:1rem">🔁</button>
+            </div>
+
+            <div class="transport-group">
+                <div class="lcd-display" id="timer">00:00</div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+/**
+ * VOX STUDIO 3D - ENGINE V10
+ */
+
+// --- AUDIO ENGINE ---
+class Engine {
+    constructor() {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.out = this.ctx.createGain();
+        this.limiter = this.ctx.createDynamicsCompressor();
+        this.limiter.threshold.value = -1; this.limiter.ratio.value = 20;
+        
+        this.out.connect(this.limiter);
+        this.limiter.connect(this.ctx.destination);
+        
+        this.anl = this.ctx.createAnalyser();
+        this.anl.fftSize = 2048;
+        this.limiter.connect(this.anl);
+        
+        this.buffer = null;
+        this.src = null;
+        this.playing = false;
+        this.loop = false;
+        
+        this.nodes = {};
+        this.p = {pitch:0, formant:0, color:0, resonance:0, robot:0, air:0, width:0, enhance:0};
+        this.imp = this._imp(0.2, 5);
+    }
+
+    _imp(lenSec, decay) {
+        const len = this.ctx.sampleRate * lenSec;
+        const b = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+        for(let c=0; c<2; c++) {
+            const chan = b.getChannelData(c);
+            for(let i=0; i<len; i++) chan[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+        }
+        return b;
+    }
+
+    update(p) {
+        Object.assign(this.p, p);
+        if(!this.playing || !this.nodes.src) return;
+        const t = this.ctx.currentTime, ramp = 0.05;
+        
+        // Live updates
+        this.nodes.src.detune.setTargetAtTime(this.p.pitch*100, t, ramp);
+        
+        const fShift = 1 + (this.p.formant/100);
+        [500,1000,2500,3500].forEach((freq,i) => {
+            if(this.nodes.fmt[i]) this.nodes.fmt[i].frequency.setTargetAtTime(freq*fShift, t, ramp);
+        });
+        
+        let targetFreq = 1000;
+        if(this.p.color < 0) { 
+            this.nodes.spec.type = 'lowpass'; 
+            targetFreq = 20000 + (this.p.color*180); 
+        } else { 
+            this.nodes.spec.type = 'highpass'; 
+            targetFreq = 20 + (this.p.color*10); 
+        }
+        this.nodes.spec.frequency.setTargetAtTime(targetFreq, t, ramp);
+        
+        this.nodes.resMix.gain.setTargetAtTime(this.p.resonance/100, t, ramp);
+        this.nodes.robMix.gain.setTargetAtTime(this.p.robot/100, t, ramp);
+        this.nodes.air.gain.setTargetAtTime(this.p.air, t, ramp);
+        this.nodes.enh.gain.setTargetAtTime(1+(this.p.enhance/100)*0.5, t, ramp);
+        this.nodes.wid.delayTime.setTargetAtTime((this.p.width/100)*0.01, t, ramp);
+    }
+
+    graph(src) {
+        let c = src;
+        this.nodes.src = src;
+        this.nodes.fmt = [];
+        
+        // 1. Formant
+        const ig=this.ctx.createGain(), og=this.ctx.createGain();
+        c.connect(ig);
+        [500,1000,2500,3500].forEach((fr,i) => {
+            const f=this.ctx.createBiquadFilter(); f.type='peaking'; f.Q.value=1; f.gain.value=[0,-2,-4,-8][i];
+            this.nodes.fmt.push(f); ig.connect(f); f.connect(og);
+        });
+        c=og;
+
+        // 2. Spectral
+        const sp = this.ctx.createBiquadFilter(); sp.type='peaking'; sp.Q.value=0.5;
+        this.nodes.spec = sp; c.connect(sp); c=sp;
+
+        // 3. Res
+        const rd=this.ctx.createGain(), rw=this.ctx.createGain();
+        const cv=this.ctx.createConvolver(); cv.buffer=this.imp;
+        this.nodes.resMix=rw;
+        c.connect(rd); c.connect(cv); cv.connect(rw);
+        const rm=this.ctx.createGain(); rd.connect(rm); rw.connect(rm); c=rm;
+
+        // 4. Robot
+        const rod=this.ctx.createGain(), row=this.ctx.createGain();
+        const os=this.ctx.createOscillator(); os.frequency.value=50; os.start(0);
+        const car=this.ctx.createGain(); 
+        c.connect(car); os.connect(car.gain);
+        this.nodes.robMix=row;
+        c.connect(rod); car.connect(row);
+        const rom=this.ctx.createGain(); rod.connect(rom); row.connect(rom); c=rom;
+
+        // 5. Air
+        const air = this.ctx.createBiquadFilter(); air.type='highshelf'; air.frequency.value=6000;
+        this.nodes.air = air; c.connect(air); c=air;
+
+        // 6. Width
+        const spl=this.ctx.createChannelSplitter(2), mrg=this.ctx.createChannelMerger(2), del=this.ctx.createDelay();
+        this.nodes.wid=del;
+        c.connect(spl); spl.connect(mrg,0,0); spl.connect(del,1,0); del.connect(mrg,0,1); c=mrg;
+
+        // 7. Enhance
+        const enh=this.ctx.createGain(); this.nodes.enh=enh; c.connect(enh); c=enh;
+
+        c.connect(this.out);
+    }
+
+    play(cb) {
+        if(!this.buffer) return;
+        if(this.playing) this.stop();
+        
+        const s = this.ctx.createBufferSource(); s.buffer=this.buffer; s.loop=this.loop;
+        s.onended = () => { if(!this.loop && this.playing) { this.playing=false; if(cb)cb(); }};
+        
+        this.out.disconnect(); this.out.connect(this.limiter);
+        this.graph(s); this.update(this.p);
+        
+        s.start(0); this.src=s; this.playing=true;
+    }
+
+    stop() { if(this.src){try{this.src.stop()}catch(e){}; this.src=null;} this.playing=false; }
+    
+    async load(f) { 
+        const b=await f.arrayBuffer(); 
+        this.buffer=await this.ctx.decodeAudioData(b); 
+        return this.buffer.duration; 
+    }
+    
+    async export() {
+        if(!this.buffer) return;
+        const off = new OfflineAudioContext(2, (this.buffer.duration+1)*44100, 44100);
+        const s = off.createBufferSource(); s.buffer=this.buffer;
+        s.detune.value = this.p.pitch*100;
+        s.connect(off.destination);
+        s.start(0);
+        return this._wav(await off.startRendering());
+    }
+
+    _wav(b) {
+        const n=b.numberOfChannels, l=b.length*n*2+44, u=new ArrayBuffer(l), v=new DataView(u);
+        let p=0; const w=s=>{for(let i=0;i<s.length;i++)v.setUint8(p++,s.charCodeAt(i))};
+        const i32=x=>{v.setUint32(p,x,true);p+=4}, i16=x=>{v.setUint16(p,x,true);p+=2};
+        w('RIFF');i32(l-8);w('WAVE');w('fmt ');i32(16);i16(1);i16(n);i32(b.sampleRate);i32(b.sampleRate*2*n);i16(n*2);i16(16);w('data');i32(l-44);
+        for(let i=0;i<b.length;i++)for(let c=0;c<n;c++){
+            let s=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));
+            v.setInt16(44+(i*n+c)*2,s<0?s*0x8000:s*0x7FFF,true);
+        }
+        return new Blob([u],{type:'audio/wav'});
+    }
+}
+
+// --- PRESETS ---
+const PRESETS = [
+    {id:'h1',n:'Standard Male',i:'👨',p:{pitch:-2,formant:-10,color:0,resonance:10,robot:0,air:0,width:0,enhance:10}},
+    {id:'h2',n:'Standard Female',i:'👩',p:{pitch:2,formant:15,color:0,resonance:0,robot:0,air:2,width:0,enhance:15}},
+    {id:'h3',n:'Movie Trailer',i:'🎙️',p:{pitch:-5,formant:-15,color:10,resonance:50,robot:0,air:5,width:0,enhance:60}},
+    {id:'h4',n:'Kid',i:'🧒',p:{pitch:5,formant:35,color:0,resonance:0,robot:0,air:0,width:0,enhance:0}},
+    {id:'h5',n:'Old Wizard',i:'🧙‍♂️',p:{pitch:-3,formant:-5,color:-20,resonance:20,robot:0,air:5,width:20,enhance:10}},
+    {id:'r1',n:'Protocol Droid',i:'🤖',p:{pitch:0,formant:0,color:0,resonance:0,robot:100,air:0,width:0,enhance:20}},
+    {id:'r2',n:'Cyberpunk',i:'🕶️',p:{pitch:1,formant:-10,color:20,resonance:0,robot:50,air:0,width:0,enhance:50}},
+    {id:'c1',n:'Orc Warrior',i:'👹',p:{pitch:-6,formant:-30,color:-20,resonance:90,robot:0,air:0,width:20,enhance:60}},
+    {id:'c2',n:'Alien',i:'👽',p:{pitch:9,formant:-20,color:60,resonance:0,robot:40,air:0,width:30,enhance:40}},
+    {id:'e1',n:'Phone Call',i:'☎️',p:{pitch:0,formant:0,color:80,resonance:0,robot:10,air:-10,width:0,enhance:20}},
+    {id:'e2',n:'Megaphone',i:'📢',p:{pitch:0,formant:0,color:70,resonance:0,robot:0,air:-5,width:0,enhance:60}},
+    {id:'h6',n:'Elf',i:'🧝',p:{pitch:4,formant:20,color:10,resonance:0,robot:0,air:0,width:0,enhance:10}},
+    {id:'h7',n:'Giant',i:'🗿',p:{pitch:-10,formant:-40,color:-30,resonance:80,robot:0,air:-10,width:30,enhance:80}},
+    {id:'c3',n:'Ghost',i:'👻',p:{pitch:-1,formant:0,color:-60,resonance:0,robot:30,air:10,width:100,enhance:0}},
+    {id:'r3',n:'Nanobots',i:'🦠',p:{pitch:12,formant:0,color:50,resonance:0,robot:80,air:0,width:50,enhance:30}},
+    {id:'h8',n:'Detective',i:'🕵️',p:{pitch:-2,formant:-5,color:-40,resonance:30,robot:0,air:-2,width:0,enhance:40}},
+    {id:'r4',n:'Mainframe',i:'🖥️',p:{pitch:-8,formant:-20,color:-50,resonance:50,robot:90,air:-10,width:0,enhance:0}},
+    {id:'c4',n:'Zombie',i:'🧟',p:{pitch:-3,formant:-10,color:-40,resonance:20,robot:0,air:10,width:0,enhance:0}},
+    {id:'h9',n:'Soldier',i:'🪖',p:{pitch:-2,formant:-5,color:-10,resonance:10,robot:0,air:0,width:0,enhance:20}},
+    {id:'h10',n:'Queen',i:'👑',p:{pitch:2,formant:10,color:5,resonance:5,robot:0,air:0,width:10,enhance:20}}
+];
+
+// --- UI LOGIC ---
+const eng = new Engine();
+const $ = id => document.getElementById(id);
+
+function init() {
+    const g = $('presetContainer');
+    PRESETS.forEach(p => {
+        const d = document.createElement('div');
+        d.className = 'preset-card';
+        d.id = `card_${p.id}`;
+        d.innerHTML = `
+            <div class="p-icon">${p.i}</div>
+            <div class="p-info">
+                <div class="p-name">${p.n}</div>
+                <div class="p-cat">PRESET ${p.id.toUpperCase()}</div>
+            </div>
+        `;
+        d.onclick = () => load(p);
+        g.appendChild(d);
+    });
+    
+    load(PRESETS[0]);
+    viz();
+    setupDrop();
+}
+
+function load(p) {
+    eng.update(p.p);
+    
+    // UI
+    for(const k in p.p) {
+        const i = document.querySelector(`input[data-p="${k}"]`);
+        if(i) { i.value = p.p[k]; upd(i); }
+    }
+    
+    document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+    $(`card_${p.id}`).classList.add('active');
+    toast(`${p.i} ${p.n} Active`);
+}
+
+function upd(i) {
+    const k=i.dataset.p, v=parseFloat(i.value);
+    // Update numeric display if exists
+    // (In this design we might add them back or rely on slider visual)
+    // We didn't add ID-based numeric spans in this HTML iteration to save space for 3D look,
+    // but the engine update is key.
+    if(eng.playing) eng.update({[k]:v}); else eng.p[k]=v;
+}
+
+document.querySelectorAll('input[type=range]').forEach(i => i.oninput = () => upd(i));
+
+$('playBtn').onclick = () => {
+    if(eng.playing) { eng.stop(); $('playBtn').textContent='▶'; }
+    else {
+        if(!eng.buffer) return toast('⚠️ Drop Audio File');
+        eng.ctx.resume(); $('playBtn').textContent='⏹';
+        eng.play(() => $('playBtn').textContent='▶');
+    }
+};
+
+$('loopBtn').onclick = () => {
+    eng.loop = !eng.loop;
+    if(eng.src) eng.src.loop = eng.loop;
+    $('loopBtn').style.color = eng.loop ? 'var(--primary)' : '#eee';
+};
+
+// Drag Drop
+function setupDrop() {
+    const z = $('dropArea'), o = $('dropMsg');
+    ['dragenter','dragover','dragleave','drop'].forEach(e => {
+        z.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); });
+    });
+    z.addEventListener('dragenter', () => o.classList.add('active'));
+    z.addEventListener('dragleave', () => o.classList.remove('active'));
+    z.addEventListener('drop', e => {
+        o.classList.remove('active');
+        handle(e.dataTransfer.files[0]);
+    });
+}
+
+$('fileIn').onchange = e => handle(e.target.files[0]);
+
+async function handle(f) {
+    if(f && f.type.startsWith('audio')) {
+        toast('Loading...');
+        const d = await eng.load(f);
+        $('timer').textContent = `${Math.floor(d/60)}:${Math.floor(d%60).toString().padStart(2,'0')}`;
+        toast('Audio Loaded');
+    }
+}
+
+// Rec
+let globalRec, ch=[];
+$('recBtn').onclick = async () => {
+    if(globalRec && globalRec.state==='recording') { globalRec.stop(); $('recBtn').classList.remove('active'); }
+    else {
+        try {
+            const s = await navigator.mediaDevices.getUserMedia({audio:true});
+            globalRec = new MediaRecorder(s); ch=[];
+            globalRec.ondataavailable = e => ch.push(e.data);
+            globalRec.onstop = async () => {
+                const b = await new Blob(ch).arrayBuffer();
+                const ab = await eng.ctx.decodeAudioData(b);
+                eng.buffer = ab;
+                $('timer').textContent = `${Math.floor(ab.duration/60)}:${Math.floor(ab.duration%60).toString().padStart(2,'0')}`;
+                toast('Recorded');
+                s.getTracks().forEach(t=>t.stop());
+            };
+            globalRec.start(); $('recBtn').classList.add('active');
+        } catch(e) { toast('Mic Error'); }
+    }
+};
+
+$('exportBtn').onclick = async () => {
+    if(!eng.buffer) return;
+    toast('Rendering...');
+    const b = await eng.export();
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a'); a.href=u; a.download=`vox_${Date.now()}.wav`; a.click();
+    toast('Downloaded');
+};
+
+function randomize() {
+    const rand = (mn, mx) => Math.round(Math.random()*(mx-mn)+mn);
+    const p = {
+        pitch: rand(-12,12), formant: rand(-50,50), color: rand(-50,50),
+        resonance: Math.random()>.5?rand(0,100):0, robot: Math.random()>.8?rand(0,100):0,
+        air: rand(-10,10), width: rand(0,100), enhance: rand(0,100)
+    };
+    eng.update(p);
+    for(const k in p) {
+        const i = document.querySelector(`input[data-p="${k}"]`);
+        if(i) { i.value = p[k]; upd(i); }
+    }
+    toast('🎲 Randomized');
+}
+
+function toast(m) { const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2000); }
+
+function viz() {
+    requestAnimationFrame(viz);
+    const c=$('viz'), ctx=c.getContext('2d');
+    c.width=c.offsetWidth; c.height=c.offsetHeight;
+    const w=c.width, h=c.height;
+    ctx.clearRect(0,0,w,h);
+    
+    if(eng.playing) {
+        const bin=eng.anl.frequencyBinCount, data=new Uint8Array(bin);
+        eng.anl.getByteFrequencyData(data);
+        const bars=64, step=Math.floor(bin/bars), bw=w/bars;
+        
+        // Neon Glow
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "rgba(0, 255, 213, 0.5)";
+        
+        const g=ctx.createLinearGradient(0,h,0,0);
+        g.addColorStop(0,'#00ffd5'); g.addColorStop(1,'#bc13fe');
+        ctx.fillStyle=g;
+        
+        for(let i=0; i<bars; i++) {
+            const v = (data[i*step]/255)*h*0.9;
+            ctx.fillRect(i*bw + 2, h-v, bw-4, v);
+        }
+        ctx.shadowBlur = 0;
+    } else {
+        ctx.strokeStyle='#333'; ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+    }
+}
+
+init();
+</script>
+</body>
+</html>
