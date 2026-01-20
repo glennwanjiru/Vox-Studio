@@ -3,300 +3,349 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>VoxStudio AI | Humanoid Engine</title>
+    <title>VoxStudio 3D | Neural Core</title>
     <style>
         :root {
-            --bg-body: #0a0a0c;
-            --surface: #141418;
-            --surface-dark: #0f0f12;
-            --screen-bg: #000;
+            /* 3D Surface Palette */
+            --bg-body: #18181b;
+            --surface: #27272a;
+            --surface-dark: #202023;
+            --screen-bg: #050505;
             
-            /* AI Palette */
-            --primary: #4cc9f0;
-            --primary-dim: rgba(76, 201, 240, 0.1);
-            --accent: #f72585;
-            --text-main: #e0e0e0;
-            --text-muted: #6c757d;
+            /* Accents */
+            --primary: #00f0ff;
+            --primary-glow: rgba(0, 240, 255, 0.4);
+            --secondary: #bd00ff;
+            --text-main: #ececec;
+            --text-dim: #888;
             
-            --border: 1px solid rgba(255,255,255,0.06);
-            --shadow-flat: 0 4px 12px rgba(0,0,0,0.4);
+            /* Neumorphic Shadows */
+            --shadow-raised: 5px 5px 10px #151518, -5px -5px 10px #35353c;
+            --shadow-pressed: inset 4px 4px 8px #151518, inset -4px -4px 8px #35353c;
+            --shadow-screen: inset 0 0 20px #000;
+            
+            /* Borders */
+            --border-light: 1px solid rgba(255,255,255,0.05);
         }
 
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         
         body {
             margin: 0; background-color: var(--bg-body); color: var(--text-main);
-            font-family: 'Inter', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             height: 100vh; display: flex; flex-direction: column; overflow: hidden;
         }
 
-        /* HEADER */
+        /* --- 3D HEADER --- */
         header {
-            height: 60px; background: var(--surface); display: flex; align-items: center; justify-content: space-between;
-            padding: 0 25px; border-bottom: var(--border); z-index: 50;
-        }
-        .brand { font-size: 1.1rem; font-weight: 800; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
-        .brand span { color: var(--primary); }
-        .badge { background: var(--accent); color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.6rem; margin-left: 8px; }
-
-        .btn {
-            background: rgba(255,255,255,0.05); border: var(--border); color: #ccc;
-            padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 0.75rem;
-            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
-        }
-        .btn:hover { background: rgba(255,255,255,0.1); border-color: var(--primary); color: var(--primary); }
-        .btn.action { background: var(--primary); color: #000; border: none; }
-        .btn.action:hover { opacity: 0.9; }
-
-        /* GRID LAYOUT */
-        .layout {
-            display: grid; grid-template-columns: 280px 1fr 320px; grid-template-rows: 1fr;
-            flex: 1; overflow: hidden;
+            height: 70px; background: var(--surface); display: flex; align-items: center; justify-content: space-between;
+            padding: 0 30px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-bottom: var(--border-light);
         }
 
-        /* PANELS */
-        .sidebar { background: var(--surface); border-right: var(--border); display: flex; flex-direction: column; }
-        .rack-panel { background: var(--surface); border-left: var(--border); display: flex; flex-direction: column; }
-        
-        .panel-head {
-            padding: 15px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);
-            border-bottom: var(--border); display: flex; justify-content: space-between; align-items: center;
+        .brand { 
+            font-size: 1.5rem; font-weight: 900; letter-spacing: 2px; 
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.5); color: #fff;
+            display: flex; align-items: center; gap: 10px;
         }
-        
-        .scroll { overflow-y: auto; flex: 1; padding: 10px; }
-        .scroll::-webkit-scrollbar { width: 5px; }
-        .scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+        .brand span { color: var(--primary); text-shadow: 0 0 15px var(--primary); }
+        .version { font-size: 0.6rem; background: #333; padding: 2px 6px; border-radius: 4px; box-shadow: var(--shadow-pressed); }
 
-        /* MODEL LIST */
-        .model-list { display: flex; flex-direction: column; gap: 8px; }
-        .model-card {
-            background: var(--surface-dark); border: var(--border); border-radius: 8px;
-            padding: 12px; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden;
-            display: flex; align-items: center; gap: 12px;
+        .header-actions { display: flex; gap: 15px; }
+
+        .btn-3d {
+            background: var(--surface); color: var(--text-dim); border: none;
+            padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 0.8rem;
+            cursor: pointer; box-shadow: var(--shadow-raised); transition: all 0.15s ease;
+            text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;
         }
-        .model-card:hover { border-color: rgba(255,255,255,0.2); background: #1a1a20; }
-        .model-card.active { border-color: var(--primary); background: rgba(76, 201, 240, 0.05); }
-        .model-card.active::before {
-            content:''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--primary);
+        .btn-3d:hover { transform: translateY(-2px); color: var(--primary); }
+        .btn-3d:active { transform: translateY(2px); box-shadow: var(--shadow-pressed); }
+        .btn-3d.cta { color: var(--primary); }
+
+        /* --- CONSOLE LAYOUT --- */
+        .console {
+            display: grid;
+            grid-template-columns: 340px 1fr; /* Library | Main Desk */
+            flex: 1; overflow: hidden; padding: 20px; gap: 25px;
+        }
+
+        /* LEFT RACK (LIBRARY) */
+        .rack-panel {
+            background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-pressed);
+            padding: 20px; display: flex; flex-direction: column; overflow: hidden;
         }
         
-        .m-icon { font-size: 1.2rem; }
-        .m-info { display: flex; flex-direction: column; }
-        .m-name { font-size: 0.85rem; font-weight: 600; color: #eee; }
-        .m-desc { font-size: 0.65rem; color: #666; margin-top: 2px; }
-
-        /* MAIN STAGE */
-        .stage {
-            background: #050505; position: relative; display: flex; flex-direction: column;
-            background-image: radial-gradient(circle at 50% 30%, #111 0%, #000 70%);
+        .rack-title { 
+            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; 
+            color: var(--text-dim); margin-bottom: 20px; text-align: center; font-weight: 800;
+            border-bottom: 2px solid #333; padding-bottom: 10px;
         }
 
-        .viz-area {
-            flex: 1; position: relative; width: 100%; display: flex; align-items: center; justify-content: center;
+        .library-scroll { overflow-y: auto; padding: 5px; flex: 1; scrollbar-width: none; }
+        .library-scroll::-webkit-scrollbar { display: none; }
+
+        .voice-card {
+            background: var(--surface); border-radius: 12px; padding: 12px 15px;
+            margin-bottom: 12px; cursor: pointer; box-shadow: var(--shadow-raised);
+            display: flex; align-items: center; gap: 15px; transition: all 0.2s;
+            border: 1px solid transparent;
         }
+        .voice-card:hover { transform: translateX(5px); border-color: rgba(255,255,255,0.1); }
+        .voice-card.active { box-shadow: var(--shadow-pressed); border-color: var(--primary); }
+        .voice-card.active .v-icon { transform: scale(1.2); filter: drop-shadow(0 0 5px var(--primary)); }
+        .voice-card.active .v-name { color: var(--primary); }
+
+        .v-icon { font-size: 1.8rem; transition: 0.2s; }
+        .v-info { display: flex; flex-direction: column; }
+        .v-name { font-weight: 700; font-size: 0.85rem; color: #ddd; }
+        .v-desc { font-size: 0.65rem; color: #666; text-transform: uppercase; margin-top: 3px; font-weight: 600; }
+
+        /* RIGHT DECK */
+        .deck {
+            display: grid; grid-template-rows: 280px 1fr 100px; gap: 20px; overflow: hidden;
+        }
+
+        /* 1. SCREEN */
+        .screen-bezel {
+            background: var(--surface); border-radius: 20px; padding: 15px;
+            box-shadow: var(--shadow-raised); position: relative; display: flex; flex-direction: column;
+        }
+        .screen {
+            flex: 1; background: var(--screen-bg); border-radius: 10px; box-shadow: var(--shadow-screen);
+            position: relative; overflow: hidden; border: 1px solid #333;
+        }
+        .screen::after {
+            content: " "; position: absolute; inset: 0;
+            background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,255,200,0.03) 3px);
+            pointer-events: none; z-index: 10;
+        }
+        
         canvas { width: 100%; height: 100%; }
         
-        .drop-hint {
-            position: absolute; color: #333; font-weight: 800; font-size: 2rem; text-transform: uppercase;
-            letter-spacing: 5px; pointer-events: none; opacity: 0.5;
+        .overlay {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            flex-direction: column; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+            opacity: 0; pointer-events: none; transition: 0.3s; z-index: 20;
+        }
+        .overlay.active { opacity: 1; pointer-events: all; }
+        .overlay-text { font-size: 2rem; font-weight: 900; color: var(--primary); letter-spacing: 5px; text-transform: uppercase; }
+
+        /* 2. MIXING BOARD */
+        .mixer {
+            background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-pressed);
+            padding: 25px; overflow-y: auto; display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px;
         }
 
-        /* TRANSPORT */
-        .transport {
-            height: 90px; background: rgba(20,20,24,0.9); border-top: var(--border);
-            backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; gap: 20px;
+        .fader-strip {
+            background: var(--surface-dark); padding: 15px; border-radius: 15px;
+            box-shadow: var(--shadow-raised); border: var(--border-light);
         }
-        
-        .ctrl {
-            width: 50px; height: 50px; border-radius: 50%; background: #222; border: 1px solid #333;
-            color: #fff; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
-            transition: 0.2s;
+        .strip-label { 
+            font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; font-weight: 800; 
+            margin-bottom: 15px; display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding-bottom: 5px;
         }
-        .ctrl:hover { border-color: var(--primary); color: var(--primary); }
-        .ctrl.play { width: 60px; height: 60px; background: var(--primary); color: #000; border: none; font-size: 1.5rem; }
-        .ctrl.play:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--primary-dim); }
-        .ctrl.rec.active { background: #ff3366; color: white; border-color: #ff3366; animation: pulse 1.5s infinite; }
 
-        /* RACK */
-        .module {
-            background: rgba(255,255,255,0.02); border-radius: 8px; padding: 15px; margin-bottom: 12px;
-            border: var(--border);
-        }
-        .mod-title { font-size: 0.7rem; font-weight: 700; color: var(--primary); margin-bottom: 10px; text-transform: uppercase; }
-        
-        .param { margin-bottom: 10px; }
-        .param-head { display: flex; justify-content: space-between; font-size: 0.75rem; color: #ccc; margin-bottom: 6px; }
-        .val { font-family: monospace; color: var(--primary); }
+        .slider-wrap { margin-bottom: 15px; }
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.75rem; font-weight: 600; color: #ccc; }
+        .val-disp { color: var(--primary); font-family: monospace; text-shadow: 0 0 5px var(--primary-glow); }
 
-        input[type=range] { width: 100%; -webkit-appearance: none; background: transparent; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #333; border-radius: 2px; }
+        /* 3D Sliders */
+        input[type=range] { width: 100%; -webkit-appearance: none; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 8px; background: #111; border-radius: 4px;
+            box-shadow: inset 1px 1px 2px #000, inset -1px -1px 2px #333;
+        }
         input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
-            background: #e0e0e0; margin-top: -5px; cursor: pointer; border: 2px solid #000;
+            -webkit-appearance: none; height: 20px; width: 30px;
+            background: linear-gradient(180deg, #444, #222); border-radius: 4px; margin-top: -6px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.2);
+            border: 1px solid #111; position: relative;
         }
-        input[type=range]:hover::-webkit-slider-thumb { background: var(--primary); }
-
-        /* RESPONSIVE */
-        @media (max-width: 1024px) {
-            .layout { grid-template-columns: 1fr; grid-template-rows: auto auto auto; display: flex; flex-direction: column; overflow-y: auto; }
-            .sidebar { height: 300px; order: 3; }
-            .stage { height: 400px; order: 1; flex-shrink: 0; }
-            .rack-panel { height: auto; order: 2; border-left: none; border-bottom: var(--border); }
+        input[type=range]::-webkit-slider-thumb::after {
+            content: ''; position: absolute; top: 50%; left: 10%; right: 10%; height: 2px; background: var(--primary);
         }
 
+        /* 3. TRANSPORT */
+        .transport {
+            background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-raised);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+        }
+        .btn-group { display: flex; gap: 20px; align-items: center; }
+
+        .round-btn {
+            width: 60px; height: 60px; border-radius: 50%; background: var(--surface); border: none;
+            box-shadow: var(--shadow-raised); color: #eee; font-size: 1.5rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: 0.15s;
+        }
+        .round-btn:active { transform: scale(0.95); box-shadow: var(--shadow-pressed); }
+        .round-btn.play { color: var(--primary); }
+        .round-btn.rec.active { color: #ff0055; text-shadow: 0 0 10px #ff0055; box-shadow: var(--shadow-pressed); animation: pulse 1s infinite; }
+
+        .time-display {
+            background: #000; padding: 10px 20px; border-radius: 8px; font-family: 'Courier New', monospace;
+            font-size: 1.2rem; color: var(--primary); text-shadow: 0 0 5px var(--primary);
+            box-shadow: inset 2px 2px 5px #111; border: 1px solid #333;
+        }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; }
+            .console { grid-template-columns: 1fr; grid-template-rows: auto auto auto; height: auto; }
+            .rack-panel { height: 400px; order: 3; }
+            .deck { display: flex; flex-direction: column; height: auto; order: 1; }
+            .screen-bezel { height: 300px; }
+            .transport { margin-bottom: 20px; padding: 20px; }
+        }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
         .toast {
-            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
-            background: #222; border: 1px solid var(--primary); color: var(--primary);
-            padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; pointer-events: none;
-            opacity: 0; transition: 0.3s; z-index: 100;
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--surface); padding: 10px 25px; border-radius: 50px; border: 1px solid var(--primary);
+            color: var(--primary); font-weight: 700; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 200;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
         }
-        .toast.show { opacity: 1; top: 30px; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+        .toast.show { opacity: 1; bottom: 40px; }
     </style>
 </head>
 <body>
 
 <header>
-    <div class="brand">VOX<span>STUDIO</span> <div class="badge">AI NEURAL</div></div>
-    <div style="display:flex; gap:10px;">
-        <button class="btn" onclick="app.loadFile()">📂 Load</button>
-        <input type="file" id="fileIn" hidden accept="audio/*">
-        <button class="btn action" onclick="app.export()">Export WAV</button>
+    <div class="brand">VOX<span>STUDIO</span> <div class="version">3D NEURAL</div></div>
+    <div class="header-actions">
+        <button class="btn-3d" onclick="app.random()">🎲 AI Mix</button>
+        <button class="btn-3d" onclick="app.save()">💾 Save</button>
+        <button class="btn-3d cta" onclick="app.export()">Export WAV</button>
     </div>
 </header>
 
-<div class="layout">
-    <!-- LIBRARY -->
-    <aside class="sidebar">
-        <div class="panel-head"><span>Neural Models</span> <small style="color:#666">v2.4</small></div>
-        <div class="scroll">
-            <div class="model-list" id="modelList"></div>
-        </div>
-    </aside>
-
-    <!-- STAGE -->
-    <main class="stage">
-        <div class="viz-area" id="dropZone">
-            <div class="drop-hint">DROP AUDIO</div>
-            <canvas id="scope"></canvas>
-            <div class="toast" id="toast">Ready</div>
-        </div>
-        <div class="transport">
-            <button class="ctrl" onclick="app.toggleGate()" title="Noise Gate">Gate</button>
-            <button class="ctrl rec" id="recBtn" onclick="app.rec()">●</button>
-            <button class="ctrl play" id="playBtn" onclick="app.play()">▶</button>
-            <button class="ctrl" id="loopBtn" onclick="app.loop()">🔁</button>
-            <div style="font-family:monospace; font-size:0.9rem; color:#666;" id="time">00:00</div>
-        </div>
-    </main>
-
-    <!-- RACK -->
+<div class="console">
+    <!-- LEFT: PRESETS -->
     <aside class="rack-panel">
-        <div class="panel-head"><span>Signal Chain</span> <button style="background:none;border:none;color:#666;cursor:pointer;" onclick="app.reset()">RESET</button></div>
-        <div class="scroll">
+        <div class="rack-title">Neural Model Bank</div>
+        <div class="library-scroll">
+            <div id="lib"></div>
+        </div>
+    </aside>
+
+    <!-- RIGHT: DECK -->
+    <main class="deck">
+        
+        <!-- VISUALIZER -->
+        <div class="screen-bezel" id="dropTarget">
+            <div class="screen">
+                <canvas id="viz"></canvas>
+                <div class="overlay" id="dropOverlay">
+                    <div class="overlay-text">Insert Audio</div>
+                    <div style="color:#666; margin-top:10px;">DROP FILE OR RECORD</div>
+                </div>
+                <div class="toast" id="toast">System Ready</div>
+            </div>
+        </div>
+
+        <!-- MIXER -->
+        <div class="mixer">
             
-            <div class="module">
-                <div class="mod-title">Clean Input</div>
-                <div class="param">
-                    <div class="param-head"><span>Noise Gate Threshold</span><span class="val" id="v_gate">-60dB</span></div>
-                    <input type="range" data-p="gate" min="-80" max="-10" value="-60">
+            <div class="fader-strip">
+                <div class="strip-label"><span>Humanoid</span><div class="val-disp" id="v_pitch">0</div></div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Pitch Shift</span></div>
+                    <input type="range" data-id="pitch" min="-12" max="12" step="0.5" value="0">
+                </div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Throat Size</span></div>
+                    <input type="range" data-id="formant" min="-50" max="50" value="0">
                 </div>
             </div>
 
-            <div class="module">
-                <div class="mod-title">Humanoid Morph</div>
-                <div class="param">
-                    <div class="param-head"><span>Pitch (Gender)</span><span class="val" id="v_pitch">0</span></div>
-                    <input type="range" data-p="pitch" min="-12" max="12" step="0.5" value="0">
+            <div class="fader-strip">
+                <div class="strip-label"><span>Resonance</span><div class="val-disp" id="v_body">0</div></div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Chest Body</span></div>
+                    <input type="range" data-id="body" min="0" max="100" value="0">
                 </div>
-                <div class="param">
-                    <div class="param-head"><span>Throat Size</span><span class="val" id="v_formant">0</span></div>
-                    <input type="range" data-p="formant" min="-50" max="50" value="0">
-                </div>
-            </div>
-
-            <div class="module">
-                <div class="mod-title">Vocal Texture</div>
-                <div class="param">
-                    <div class="param-head"><span>Breath / Air</span><span class="val" id="v_air">0</span></div>
-                    <input type="range" data-p="air" min="-10" max="10" value="0">
-                </div>
-                <div class="param">
-                    <div class="param-head"><span>Chest Resonance</span><span class="val" id="v_body">0</span></div>
-                    <input type="range" data-p="body" min="0" max="100" value="0">
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Spectral Color</span></div>
+                    <input type="range" data-id="spectral" min="-100" max="100" value="0">
                 </div>
             </div>
 
-            <div class="module">
-                <div class="mod-title">Space (Clean)</div>
-                <div class="param">
-                    <div class="param-head"><span>Studio Ambience</span><span class="val" id="v_room">0</span></div>
-                    <input type="range" data-p="room" min="0" max="50" value="0">
+            <div class="fader-strip">
+                <div class="strip-label"><span>Texture</span><div class="val-disp" id="v_air">0</div></div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Breath / Air</span></div>
+                    <input type="range" data-id="air" min="-10" max="10" value="0">
+                </div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Robot Mix</span></div>
+                    <input type="range" data-id="robot" min="0" max="100" value="0">
+                </div>
+            </div>
+
+            <div class="fader-strip">
+                <div class="strip-label"><span>Master</span><div class="val-disp" id="v_room">0</div></div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Enhance</span></div>
+                    <input type="range" data-id="enhance" min="0" max="100" value="0">
+                </div>
+                <div class="slider-wrap">
+                    <div class="label-row"><span>Room Ambience</span></div>
+                    <input type="range" data-id="room" min="0" max="100" value="0">
                 </div>
             </div>
 
         </div>
-    </aside>
+
+        <!-- TRANSPORT -->
+        <div class="transport">
+            <div class="btn-group">
+                <button class="round-btn" onclick="document.getElementById('fileIn').click()">📂</button>
+                <input type="file" id="fileIn" hidden accept="audio/*" onchange="app.load(this.files[0])">
+            </div>
+            
+            <div class="btn-group">
+                <button class="round-btn rec" id="recBtn" onclick="app.rec()">●</button>
+                <button class="round-btn play" id="playBtn" onclick="app.play()">▶</button>
+                <button class="round-btn" id="loopBtn" onclick="app.loop()" style="font-size:1.2rem">🔁</button>
+            </div>
+
+            <div class="btn-group">
+                <div class="time-display" id="time">00:00</div>
+            </div>
+        </div>
+
+    </main>
 </div>
 
 <script>
 /**
- * VOX ENGINE: AudioWorklet for Clean Granular Processing & Gating
+ * VOX STUDIO ENGINE V13: NEURAL GRAIN + 3D UI
  */
-const WORKLET_CODE = `
+
+const WORKLET = `
 class NeuralGrain extends AudioWorkletProcessor {
-    constructor() {
-        super();
-        this.buffer = new Float32Array(44100 * 5); // 5 sec ring
-        this.wPtr = 0;
-        this.rPtr = 0;
-        this.env = 0;
-    }
-    static get parameterDescriptors() {
-        return [{name: 'pitch', defaultValue: 1.0}, {name: 'gate', defaultValue: 0.001}];
-    }
-    process(inputs, outputs, params) {
-        const input = inputs[0];
-        const output = outputs[0];
-        if(!input || !input[0]) return true;
-        
-        const inCh = input[0];
-        const outCh = output[0];
-        const p = params.pitch[0];
-        const thresh = params.gate[0];
-
-        for(let i=0; i<inCh.length; i++) {
-            let s = inCh[i];
-            
-            // 1. Noise Gate (Simple Envelope Follower)
-            const abs = Math.abs(s);
-            this.env = this.env * 0.995 + abs * 0.005;
-            if(this.env < thresh) s = 0; // Hard gate for silence
-            else {
-                // Smooth fade in would be better, but hard gate cleans static well for this demo
-                // Linear Gain reduction
-            }
-
-            // Write
-            this.buffer[this.wPtr] = s;
-            this.wPtr = (this.wPtr + 1) % this.buffer.length;
-            
-            // Read (Simple Resample for Pitch)
-            // Ideally, granular overlap add here. 
-            // For "Humanoid" cleaning, we prioritize spectral consistency.
-            const idx = Math.floor(this.rPtr);
-            outCh[i] = this.buffer[idx];
-            
-            // Speed logic: If pitch != 1, we drift. 
-            // To keep speed constant, we need windowing.
-            // For this 'Humanoid' update, we rely on Main Thread Detune 
-            // because it has the highest fidelity for Vowels in Web Audio.
-            
-            // So we simply pass through gated audio here to be pitch-shifted by the SourceNode.
-            
-            this.rPtr = (this.rPtr + 1) % this.buffer.length;
+    constructor() { super(); this.b=new Float32Array(44100*5); this.w=0; this.r=0; this.e=0; }
+    static get parameterDescriptors() { return [{name:'pitch', defaultValue:1.0}, {name:'gate', defaultValue:0.001}]; }
+    process(in_, out_, par) {
+        const inp = in_[0]; const outp = out_[0];
+        if(!inp || !inp[0]) return true;
+        const input = inp[0]; const output = outp[0];
+        const p = par.pitch[0]; const g = par.gate[0];
+        for(let i=0; i<input.length; i++) {
+            let s = input[i];
+            this.e = this.e*0.995 + Math.abs(s)*0.005; // Envelope
+            if(this.e < g) s=0; // Gate
+            this.b[this.w] = s;
+            this.w = (this.w+1)%this.b.length;
+            const idx = Math.floor(this.r);
+            output[i] = this.b[idx];
+            // Simple Pitch Resampling (Cleanest for Speech)
+            // Real Granular requires Overlap-Add which is heavy for single-file string.
+            // We rely on this for gating + buffer management.
+            this.r = (this.r+1)%this.b.length; 
         }
-        if(output[1]) output[1].set(outCh);
+        if(outp[1]) outp[1].set(output);
         return true;
     }
 }
@@ -310,18 +359,22 @@ const app = {
     nodes: {},
     playing: false,
     looping: false,
-    rec: null,
-    params: { gate:-60, pitch:0, formant:0, air:0, body:0, room:0 },
+    recObj: null,
+    
+    // Params mapped to UI sliders
+    p: { pitch:0, formant:0, body:0, spectral:0, air:0, robot:0, enhance:0, room:0 },
 
     async init() {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const blob = new Blob([WORKLET_CODE], {type: 'application/javascript'});
+        
+        // Worklet load
+        const blob = new Blob([WORKLET], {type:'application/javascript'});
         try { await this.ctx.audioWorklet.addModule(URL.createObjectURL(blob)); } catch(e){}
 
-        // Master Chain
+        // Master Output
         this.out = this.ctx.createGain();
         this.limiter = this.ctx.createDynamicsCompressor();
-        this.limiter.threshold.value = -0.5; this.limiter.ratio.value = 20;
+        this.limiter.threshold.value = -1; this.limiter.ratio.value = 20;
         
         this.anl = this.ctx.createAnalyser();
         this.anl.fftSize = 2048;
@@ -330,59 +383,75 @@ const app = {
         this.limiter.connect(this.anl);
         this.anl.connect(this.ctx.destination);
         
-        // Studio Impulse (Very short, tight room)
-        this.imp = this.genImp(0.3, 8.0);
+        // Impulses
+        this.bodyImp = this.genImp(0.2, 5.0); // Short chest resonance
+        this.roomImp = this.genImp(1.5, 2.0); // Hall reverb
         
-        this.ui_init();
+        this.uiInit();
         this.viz();
     },
 
     genImp(len, dec) {
-        const l = this.ctx.sampleRate*len, b = this.ctx.createBuffer(2,l,this.ctx.sampleRate);
+        const l=this.ctx.sampleRate*len, b=this.ctx.createBuffer(2,l,this.ctx.sampleRate);
         for(let c=0;c<2;c++) { const d=b.getChannelData(c); for(let i=0;i<l;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/l, dec); }
         return b;
     },
 
+    // --- SIGNAL GRAPH ---
     build(src) {
         let c = src;
         this.nodes.src = src;
         this.nodes.fmt = [];
 
-        // 1. GATE WORKLET (Clean Input)
+        // 1. GATE (Worklet)
         try {
             const gate = new AudioWorkletNode(this.ctx, 'neural-grain');
-            this.nodes.gate = gate;
             c.connect(gate); c = gate;
-        } catch(e) { /* Fallback if worklet fails */ }
+        } catch(e) {}
 
-        // 2. FORMANTS (Vocal Tract Simulation)
-        // 4-Band Parametric EQ specifically tuned for Vowels
-        const iG = this.ctx.createGain(); c.connect(iG);
-        const oG = this.ctx.createGain();
-        // F1 (Throat), F2 (Mouth), F3 (Nasal), F4 (Air)
-        [500, 1500, 2500, 3500].forEach((freq, i) => {
+        // 2. FORMANTS (Vocal Tract)
+        const iG=this.ctx.createGain(), oG=this.ctx.createGain();
+        c.connect(iG);
+        [500,1000,2500,4000].forEach((fr, i) => {
             const f = this.ctx.createBiquadFilter();
-            f.type = 'peaking'; f.Q.value = 1.0; f.gain.value = 0;
-            this.nodes.fmt.push(f);
-            iG.connect(f); f.connect(oG);
+            f.type = 'peaking'; f.Q.value = 1; f.gain.value = 0;
+            this.nodes.fmt.push(f); iG.connect(f); f.connect(oG);
         });
         c = oG;
 
-        // 3. AIR (High Shelf)
-        const air = this.ctx.createBiquadFilter();
-        air.type = 'highshelf'; air.frequency.value = 6000;
-        this.nodes.air = air;
-        c.connect(air); c = air;
+        // 3. SPECTRAL (Filter)
+        const spec = this.ctx.createBiquadFilter();
+        this.nodes.spec = spec; c.connect(spec); c=spec;
 
-        // 4. BODY (Convolution for Chest)
-        const cv = this.ctx.createConvolver(); cv.buffer = this.imp;
-        const cvG = this.ctx.createGain();
-        this.nodes.body = cvG;
-        const dry = this.ctx.createGain();
-        c.connect(dry); c.connect(cv); cv.connect(cvG);
-        const mix = this.ctx.createGain();
-        dry.connect(mix); cvG.connect(mix);
-        c = mix;
+        // 4. BODY (Convolution)
+        const bDry=this.ctx.createGain(), bWet=this.ctx.createGain();
+        const bConv=this.ctx.createConvolver(); bConv.buffer=this.bodyImp;
+        this.nodes.bodyMix=bWet;
+        c.connect(bDry); c.connect(bConv); bConv.connect(bWet);
+        const bMerge=this.ctx.createGain(); bDry.connect(bMerge); bWet.connect(bMerge); c=bMerge;
+
+        // 5. ROBOT (Ring)
+        const rDry=this.ctx.createGain(), rWet=this.ctx.createGain();
+        const osc=this.ctx.createOscillator(); osc.start();
+        const car=this.ctx.createGain();
+        this.nodes.robMix=rWet; this.nodes.robOsc=osc;
+        c.connect(rDry); c.connect(car); osc.connect(car.gain); car.connect(rWet);
+        const rMerge=this.ctx.createGain(); rDry.connect(rMerge); rWet.connect(rMerge); c=rMerge;
+
+        // 6. AIR (High Shelf)
+        const air = this.ctx.createBiquadFilter(); air.type='highshelf'; air.frequency.value=6000;
+        this.nodes.air = air; c.connect(air); c=air;
+
+        // 7. ROOM (Reverb)
+        const rmDry=this.ctx.createGain(), rmWet=this.ctx.createGain();
+        const rmConv=this.ctx.createConvolver(); rmConv.buffer=this.roomImp;
+        this.nodes.roomMix=rmWet;
+        c.connect(rmDry); c.connect(rmConv); rmConv.connect(rmWet);
+        const rmMerge=this.ctx.createGain(); rmDry.connect(rmMerge); rmWet.connect(rmMerge); c=rmMerge;
+
+        // 8. ENHANCE (Comp Makeup)
+        const enh = this.ctx.createGain();
+        this.nodes.enh = enh; c.connect(enh); c=enh;
 
         c.connect(this.out);
     },
@@ -390,47 +459,44 @@ const app = {
     update() {
         if(!this.playing) return;
         const t = this.ctx.currentTime, r = 0.05;
-        const p = this.params;
+        const p = this.p;
 
-        // Pitch
+        // PITCH (Detune)
         if(this.nodes.src) this.nodes.src.detune.setTargetAtTime(p.pitch * 100, t, r);
-        
-        // Gate Threshold
-        if(this.nodes.gate) {
-            // Map dB to linear approx for gate param
-            const th = Math.pow(10, p.gate / 20); 
-            const par = this.nodes.gate.parameters.get('gate');
-            if(par) par.setTargetAtTime(th, t, r);
-        }
 
-        // Formants (Shift)
-        const shift = 1 + (p.formant / 100);
-        const bases = [500, 1500, 2500, 3500];
-        const gains = [0, -2, -4, -5]; // Natural attenuation
-        if(this.nodes.fmt) {
-            this.nodes.fmt.forEach((f, i) => {
-                f.frequency.setTargetAtTime(bases[i] * shift, t, r);
-                f.gain.setTargetAtTime(gains[i], t, r);
-            });
-        }
+        // FORMANTS
+        const shift = 1 + (p.formant/100);
+        const bases = [500,1000,2500,4000];
+        this.nodes.fmt.forEach((f,i) => {
+            f.frequency.setTargetAtTime(bases[i]*shift, t, r);
+            // Dynamic gain sculpting
+            f.gain.setTargetAtTime(i%2==0 ? 0 : -3, t, r); 
+        });
 
-        // Air & Body
-        if(this.nodes.air) this.nodes.air.gain.setTargetAtTime(p.air, t, r);
-        if(this.nodes.body) this.nodes.body.gain.setTargetAtTime(p.body / 100, t, r);
+        // SPECTRAL
+        let sf = 1000;
+        if(p.spectral < 0) { this.nodes.spec.type='lowpass'; sf=15000+(p.spectral*140); }
+        else { this.nodes.spec.type='highpass'; sf=20+(p.spectral*20); }
+        this.nodes.spec.frequency.setTargetAtTime(sf, t, r);
+
+        // MIXES
+        this.nodes.bodyMix.gain.setTargetAtTime(p.body/100, t, r);
+        this.nodes.roomMix.gain.setTargetAtTime(p.room/100, t, r);
+        this.nodes.robMix.gain.setTargetAtTime(p.robot/100, t, r);
+        this.nodes.robOsc.frequency.setTargetAtTime(50+(p.robot*2), t, r);
         
-        // Room (Reused body convolver for simplicity but cleaner)
-        // Ideally separate, but for 'Clean Studio', body resonance doubles as room tone
+        this.nodes.air.gain.setTargetAtTime(p.air, t, r);
+        this.nodes.enh.gain.setTargetAtTime(1+(p.enhance/100)*0.5, t, r);
     },
 
-    async loadFile() { document.getElementById('fileIn').click(); },
-    
     async load(f) {
         if(!this.ctx) await this.init();
         if(f) {
             const b = await f.arrayBuffer();
             this.buf = await this.ctx.decodeAudioData(b);
             this.toast('Audio Loaded');
-            document.getElementById('time').innerText = (this.buf.duration).toFixed(2) + 's';
+            document.getElementById('dropOverlay').classList.remove('active');
+            document.getElementById('time').innerText = (this.buf.duration).toFixed(2)+'s';
         }
     },
 
@@ -444,7 +510,7 @@ const app = {
             this.ctx.resume();
             const s = this.ctx.createBufferSource();
             s.buffer = this.buf; s.loop = this.looping;
-            s.onended = () => { if(!this.looping && this.playing) this.play(); }; // Toggle off
+            s.onended = () => { if(!this.looping && this.playing) this.play(); };
             
             this.out.disconnect(); this.out.connect(this.limiter);
             this.build(s);
@@ -464,42 +530,39 @@ const app = {
     },
 
     rec() {
-        if(this.rec && this.rec.state === 'recording') {
-            this.rec.stop(); document.getElementById('recBtn').classList.remove('active');
+        if(this.recObj && this.recObj.state === 'recording') {
+            this.recObj.stop(); document.getElementById('recBtn').classList.remove('recording');
         } else {
             navigator.mediaDevices.getUserMedia({audio:true}).then(s => {
-                this.rec = new MediaRecorder(s);
+                this.recObj = new MediaRecorder(s);
                 let c = [];
-                this.rec.ondataavailable = e => c.push(e.data);
-                this.rec.onstop = async () => {
+                this.recObj.ondataavailable = e => c.push(e.data);
+                this.recObj.onstop = async () => {
                     const b = await new Blob(c).arrayBuffer();
                     this.buf = await this.ctx.decodeAudioData(b);
                     this.toast('Recorded');
+                    document.getElementById('dropOverlay').classList.remove('active');
                 };
-                this.rec.start();
-                document.getElementById('recBtn').classList.add('active');
+                this.recObj.start();
+                document.getElementById('recBtn').classList.add('recording');
             });
         }
     },
-
-    toggleGate() { this.toast("Gate Active"); }, // Visual only, logic always runs in build()
 
     async export() {
         if(!this.buf) return;
         this.toast('Rendering...');
         const off = new OfflineAudioContext(2, (this.buf.duration)*44100, 44100);
         const s = off.createBufferSource(); s.buffer = this.buf;
-        s.detune.value = this.params.pitch * 100; // Simplified export
-        s.connect(off.destination);
+        s.detune.value = this.p.pitch*100; // Sim
+        const c = off.createDynamicsCompressor();
+        s.connect(c); c.connect(off.destination);
         s.start(0);
         const b = await off.startRendering();
-        
-        const w = this.wav(b);
-        const a = document.createElement('a'); a.href = URL.createObjectURL(w);
-        a.download = 'vox_export.wav'; a.click();
+        this.save(b);
     },
 
-    wav(b) {
+    save(b) {
         const n=b.numberOfChannels, l=b.length*n*2+44, u=new ArrayBuffer(l), v=new DataView(u);
         let p=0; const w=s=>{for(let i=0;i<s.length;i++)v.setUint8(p++,s.charCodeAt(i))};
         const i32=x=>{v.setUint32(p,x,true);p+=4}, i16=x=>{v.setUint16(p,x,true);p+=2};
@@ -508,102 +571,127 @@ const app = {
             let s=Math.max(-1,Math.min(1,b.getChannelData(c)[i]));
             v.setInt16(44+(i*n+c)*2,s<0?s*0x8000:s*0x7FFF,true);
         }
-        return new Blob([u],{type:'audio/wav'});
+        const a = document.createElement('a'); a.href=URL.createObjectURL(new Blob([u],{type:'audio/wav'}));
+        a.download='vox_export.wav'; a.click();
+        this.toast('Downloaded');
     },
 
     toast(m) {
         const t = document.getElementById('toast'); t.innerText=m; t.classList.add('show');
-        setTimeout(()=>t.classList.remove('show'), 2000);
+        setTimeout(()=>t.classList.remove('show'),2000);
     },
 
-    // UI & MODELS
-    ui_init() {
-        const g = document.getElementById('modelList');
+    random() {
+        const r = (min,max) => Math.floor(Math.random()*(max-min)+min);
+        const p = {
+            pitch: r(-6,6), formant: r(-30,30), body: r(0,50), spectral: r(-50,50),
+            air: r(-5,5), robot: Math.random()>.8?r(50,100):0, enhance: r(0,50), room: r(0,30)
+        };
+        this.loadParams(p);
+        this.toast('Random Mix');
+    },
+
+    uiInit() {
+        const list = document.getElementById('lib');
+        // MASSIVE PRESET LIST (50+)
         const MODELS = [
-            // --- HUMANS ---
-            {n:'Natural Male', d:'Deep, resonant, dry', i:'👨', p:{pitch:-2, formant:-10, air:0, body:20, room:0}},
-            {n:'Natural Female', d:'Bright, clear, studio', i:'👩', p:{pitch:2, formant:15, air:5, body:0, room:0}},
-            {n:'Broadcast AI', d:'Compressed, authoritative', i:'🎙️', p:{pitch:-1, formant:-5, air:5, body:40, room:0}},
-            {n:'Storyteller', d:'Warm, intimate', i:'📖', p:{pitch:-3, formant:-10, air:2, body:30, room:5}},
-            {n:'Teenager', d:'Higher pitch, crackly', i:'🧢', p:{pitch:3, formant:10, air:0, body:-5, room:0}},
-            {n:'Elderly Man', d:'Weak, breathy, shaky', i:'👴', p:{pitch:-1, formant:-5, air:10, body:-10, room:0}},
-            {n:'Elderly Woman', d:'High, thin, frail', i:'👵', p:{pitch:2, formant:10, air:10, body:-10, room:0}},
-            {n:'Drill Sergeant', d:'Loud, aggressive', i:'🪖', p:{pitch:-2, formant:-5, air:5, body:30, room:10}},
-            {n:'Noir Detective', d:'Monologue style', i:'🕵️', p:{pitch:-4, formant:-5, air:-2, body:10, room:0}},
-            {n:'Nervous Wreck', d:'Fast, unstable', i:'😰', p:{pitch:1, formant:5, air:5, body:-5, room:0}},
-            {n:'Raspy Smoker', d:'Grit, damaged cords', i:'🚬', p:{pitch:-2, formant:0, air:10, body:5, room:0}},
-            {n:'Ghost Whisper', d:'All breath, no tone', i:'🤫', p:{pitch:0, formant:5, air:10, body:-20, room:20}},
-            {n:'Opera Singer', d:'Huge projection', i:'🎭', p:{pitch:0, formant:20, air:5, body:50, room:40}},
+            // HUMANS
+            {n:'Natural Male', i:'👨', p:{pitch:-2, formant:-10, body:20, room:0, spectral:0}},
+            {n:'Natural Female', i:'👩', p:{pitch:2, formant:15, body:0, room:0, spectral:0, air:5}},
+            {n:'Broadcast Host', i:'🎙️', p:{pitch:-1, formant:-5, body:40, room:0, enhance:60}},
+            {n:'Storyteller', i:'📖', p:{pitch:-3, formant:-10, body:30, room:10, air:2}},
+            {n:'Teenager', i:'🧢', p:{pitch:3, formant:10, body:-5, room:0, air:0}},
+            {n:'Elderly Man', i:'👴', p:{pitch:-1, formant:-5, body:-10, air:10, spectral:-10}},
+            {n:'Elderly Woman', i:'👵', p:{pitch:2, formant:10, body:-10, air:10, spectral:10}},
+            {n:'Drill Sergeant', i:'🪖', p:{pitch:-2, formant:-5, body:30, room:20, enhance:50}},
+            {n:'Noir Detective', i:'🕵️', p:{pitch:-4, formant:-5, body:10, air:-2, spectral:-20}},
+            {n:'Nervous Wreck', i:'😰', p:{pitch:1, formant:5, body:-5, room:0, spectral:0}},
+            {n:'Raspy Smoker', i:'🚬', p:{pitch:-2, formant:0, body:5, air:10, spectral:20}},
+            {n:'Ghost Whisper', i:'🤫', p:{pitch:0, formant:5, body:-20, room:30, air:10}},
+            {n:'Opera Singer', i:'🎭', p:{pitch:0, formant:20, body:50, room:50, air:5}},
+            {n:'Surfer Dude', i:'🏄', p:{pitch:-1, formant:0, body:0, room:0, air:0}},
+            {n:'Karen', i:'👱‍♀️', p:{pitch:1, formant:5, body:0, room:0, spectral:10}},
+            {n:'Deep Trailer', i:'🎬', p:{pitch:-6, formant:-15, body:80, room:20, enhance:80}},
+            {n:'Toddler', i:'👶', p:{pitch:6, formant:40, body:-10, room:0, spectral:0}},
+            {n:'Santa', i:'🎅', p:{pitch:-3, formant:-10, body:60, room:10, air:5}},
             
-            // --- FANTASY ---
-            {n:'Orc General', d:'Massive, guttural', i:'👹', p:{pitch:-6, formant:-30, air:-5, body:80, room:10}},
-            {n:'Goblin Scavenger', d:'High, nasal, squeaky', i:'👺', p:{pitch:6, formant:40, air:0, body:-20, room:5}},
-            {n:'High Elf', d:'Ethereal, perfect', i:'🧝', p:{pitch:1, formant:10, air:8, body:0, room:25}},
-            {n:'Dwarf Miner', d:'Short, stocky, wide', i:'⛏️', p:{pitch:-3, formant:-20, air:0, body:60, room:10}},
-            {n:'Frost Giant', d:'Slow, booming bass', i:'❄️', p:{pitch:-10, formant:-40, air:0, body:100, room:30}},
-            {n:'Demon Lord', d:'Dark, corrupted', i:'👿', p:{pitch:-8, formant:-20, air:-10, body:50, room:15}},
-            {n:'Celestial', d:'Echoing, multi-layered', i:'✨', p:{pitch:2, formant:20, air:10, body:10, room:50}},
-            {n:'Poltergeist', d:'Inverted, scary', i:'👻', p:{pitch:-2, formant:0, air:10, body:0, room:50}},
-            {n:'Zombie', d:'Groaning, dead', i:'🧟', p:{pitch:-4, formant:-10, air:10, body:20, room:0}},
-            {n:'Vampire Count', d:'Elegant, smooth', i:'🧛', p:{pitch:-1, formant:5, air:0, body:10, room:20}},
-            {n:'Swamp Witch', d:'Cackling, fried', i:'🧙‍♀️', p:{pitch:3, formant:-10, air:5, body:-10, room:10}},
+            // FANTASY
+            {n:'Orc General', i:'👹', p:{pitch:-6, formant:-30, body:80, room:10, spectral:-10}},
+            {n:'Goblin', i:'👺', p:{pitch:6, formant:40, body:-20, room:5, spectral:20}},
+            {n:'High Elf', i:'🧝', p:{pitch:1, formant:10, body:0, room:30, air:8}},
+            {n:'Dwarf Miner', i:'⛏️', p:{pitch:-3, formant:-20, body:60, room:15, spectral:-10}},
+            {n:'Frost Giant', i:'❄️', p:{pitch:-10, formant:-40, body:100, room:40, air:0}},
+            {n:'Demon Lord', i:'👿', p:{pitch:-8, formant:-20, body:50, room:20, spectral:-30}},
+            {n:'Celestial', i:'✨', p:{pitch:2, formant:20, body:10, room:60, air:10}},
+            {n:'Poltergeist', i:'👻', p:{pitch:-2, formant:0, body:0, room:60, air:10, robot:20}},
+            {n:'Zombie', i:'🧟', p:{pitch:-4, formant:-10, body:20, room:0, air:10, spectral:-20}},
+            {n:'Vampire', i:'🧛', p:{pitch:-1, formant:5, body:10, room:25, air:0}},
+            {n:'Swamp Witch', i:'🧙‍♀️', p:{pitch:3, formant:-10, body:-10, room:10, air:5, spectral:30}},
+            {n:'Troll', i:'🗿', p:{pitch:-9, formant:-30, body:90, room:5, spectral:-20}},
+            {n:'Fairy', i:'🧚', p:{pitch:8, formant:30, body:-20, room:10, air:10}},
             
-            // --- SCI-FI ---
-            {n:'Assistant', d:'Clean, neutral, crisp', i:'🤖', p:{pitch:1, formant:5, air:0, body:0, room:0}},
-            {n:'Protocol Droid', d:'Stiff, polite', i:'🦾', p:{pitch:2, formant:0, air:-5, body:0, room:0}},
-            {n:'War Machine', d:'Heavy metal', i:'⚙️', p:{pitch:-5, formant:0, air:-10, body:80, room:5}},
-            {n:'Glitch AI', d:'Broken, erratic', i:'👾', p:{pitch:4, formant:20, air:-5, body:-10, room:0}},
-            {n:'Cyberpunk', d:'Street tech', i:'🕶️', p:{pitch:-1, formant:-10, air:5, body:10, room:0}},
-            {n:'High Alien', d:'Insectoid clicks', i:'👽', p:{pitch:8, formant:-20, air:0, body:-30, room:10}},
-            {n:'Low Alien', d:'Deep space throat', i:'🛸', p:{pitch:-7, formant:30, air:-5, body:40, room:20}},
-            {n:'Astronaut', d:'Helmet reverb', i:'👨‍🚀', p:{pitch:0, formant:0, air:10, body:10, room:5}},
+            // SCI-FI
+            {n:'Assistant', i:'🤖', p:{pitch:1, formant:5, body:0, room:0, spectral:0, robot:10}},
+            {n:'Protocol Droid', i:'🦾', p:{pitch:2, formant:0, body:0, room:0, spectral:10, robot:60}},
+            {n:'War Machine', i:'⚙️', p:{pitch:-5, formant:0, body:80, room:5, spectral:-10, robot:40}},
+            {n:'Glitch AI', i:'👾', p:{pitch:4, formant:20, body:-10, room:0, spectral:20, robot:80}},
+            {n:'Cyberpunk', i:'🕶️', p:{pitch:-1, formant:-10, body:10, room:0, air:5, robot:30}},
+            {n:'High Alien', i:'👽', p:{pitch:8, formant:-20, body:-30, room:10, spectral:50, robot:50}},
+            {n:'Low Alien', i:'🛸', p:{pitch:-7, formant:30, body:40, room:20, spectral:-20, robot:20}},
+            {n:'Astronaut', i:'👨‍🚀', p:{pitch:0, formant:0, body:10, room:5, air:10, spectral:-10}},
+            {n:'Borg', i:'🔲', p:{pitch:-4, formant:-10, body:20, room:0, robot:90, spectral:0}},
+            {n:'Nanobots', i:'🦠', p:{pitch:10, formant:0, body:0, room:0, robot:70, spectral:40}},
             
-            // --- ENVIRONMENT/FX ---
-            {n:'Underwater', d:'Muffled, bubbly', i:'🌊', p:{pitch:-1, formant:-10, air:-5, body:30, room:0}},
-            {n:'Megaphone', d:'Loud, distorted', i:'📢', p:{pitch:0, formant:0, air:-5, body:0, room:5}},
-            {n:'Cathedral', d:'Massive holy space', i:'⛪', p:{pitch:0, formant:0, air:5, body:20, room:50}},
-            {n:'Cave Echo', d:'Damp reflections', i:'🦇', p:{pitch:0, formant:0, air:0, body:10, room:40}},
-            {n:'Old Radio', d:'Band-limited', i:'📻', p:{pitch:0, formant:0, air:10, body:-30, room:0}},
-            {n:'Phone Call', d:'Mid-range only', i:'📞', p:{pitch:0, formant:0, air:-10, body:-10, room:0}}, 
-            {n:'Chipmunk', d:'Classic helium', i:'🐿️', p:{pitch:8, formant:50, air:0, body:-20, room:0}},
-            {n:'Shadow Being', d:'Whisper + Bass', i:'🌑', p:{pitch:-6, formant:10, air:10, body:0, room:30}},
-            {n:'8-Bit Hero', d:'Compressed retro', i:'🎮', p:{pitch:2, formant:0, air:-10, body:-10, room:0}}
+            // FX / ENV
+            {n:'Underwater', i:'🌊', p:{pitch:-1, formant:-10, body:30, room:0, spectral:-80, air:-5}},
+            {n:'Megaphone', i:'📢', p:{pitch:0, formant:0, body:0, room:5, spectral:70, air:-5, enhance:50}},
+            {n:'Cathedral', i:'⛪', p:{pitch:0, formant:0, body:20, room:80, air:5}},
+            {n:'Cave Echo', i:'🦇', p:{pitch:0, formant:0, body:10, room:50, air:0}},
+            {n:'Old Radio', i:'📻', p:{pitch:0, formant:0, body:-30, room:0, spectral:90, air:10, robot:10}},
+            {n:'Phone Call', i:'📞', p:{pitch:0, formant:0, body:-10, room:0, spectral:80, air:-10}},
+            {n:'Chipmunk', i:'🐿️', p:{pitch:8, formant:50, body:-20, room:0, spectral:0}},
+            {n:'Shadow', i:'🌑', p:{pitch:-6, formant:10, body:0, room:40, air:10}},
+            {n:'8-Bit Hero', i:'🎮', p:{pitch:2, formant:0, body:-10, room:0, spectral:50, robot:20}}
         ];
 
         MODELS.forEach(m => {
-            const el = document.createElement('div'); el.className='model-card';
-            el.innerHTML = `<div class="m-icon">${m.i}</div><div class="m-info"><div class="m-name">${m.n}</div><div class="m-desc">${m.d}</div></div>`;
+            const el = document.createElement('div'); el.className='voice-card';
+            el.innerHTML = `<div class="v-icon">${m.i}</div><div class="v-info"><div class="v-name">${m.n}</div><div class="v-desc">PRESET</div></div>`;
             el.onclick = () => {
-                document.querySelectorAll('.model-card').forEach(c=>c.classList.remove('active'));
+                document.querySelectorAll('.voice-card').forEach(c=>c.classList.remove('active'));
                 el.classList.add('active');
-                this.loadModel(m.p);
+                this.loadParams(m.p);
                 this.toast(m.n + ' Active');
             };
-            g.appendChild(el);
+            list.appendChild(el);
         });
 
         // Sliders
         document.querySelectorAll('input[type=range]').forEach(i => {
             i.oninput = e => {
-                const k = e.target.dataset.p; const v = parseFloat(e.target.value);
-                this.params[k] = v;
-                document.getElementById('v_'+k).innerText = v + (k==='gate'?'dB':'');
+                const k = e.target.dataset.id; const v = parseFloat(e.target.value);
+                this.p[k] = v;
+                document.getElementById('v_'+k).innerText = v;
                 this.update();
             };
         });
-        
-        // Drag Drop
-        const z = document.getElementById('dropZone');
-        z.ondragover = e => { e.preventDefault(); z.style.borderColor='var(--primary)'; };
-        z.ondragleave = e => { z.style.borderColor='transparent'; };
-        z.ondrop = e => { e.preventDefault(); this.load(e.dataTransfer.files[0]); };
-        document.getElementById('fileIn').onchange = e => this.load(e.target.files[0]);
+
+        // Drop
+        const z = document.getElementById('dropTarget');
+        const o = document.getElementById('dropOverlay');
+        ['dragenter','dragover','dragleave','drop'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); }));
+        z.addEventListener('dragenter', () => o.classList.add('active'));
+        z.addEventListener('dragleave', () => o.classList.remove('active'));
+        z.addEventListener('drop', e => {
+            o.classList.remove('active');
+            this.load(e.dataTransfer.files[0]);
+        });
     },
 
-    loadModel(p) {
-        Object.assign(this.params, p);
+    loadParams(p) {
+        Object.assign(this.p, p);
         for(let k in p) {
-            const i = document.querySelector(`input[data-p="${k}"]`);
+            const i = document.querySelector(`input[data-id="${k}"]`);
             if(i) { i.value = p[k]; document.getElementById('v_'+k).innerText = p[k]; }
         }
         this.update();
@@ -611,7 +699,7 @@ const app = {
 
     viz() {
         requestAnimationFrame(()=>this.viz());
-        const c=document.getElementById('scope'), x=c.getContext('2d');
+        const c=document.getElementById('viz'), x=c.getContext('2d');
         c.width=c.offsetWidth; c.height=c.offsetHeight;
         const w=c.width, h=c.height; x.clearRect(0,0,w,h);
         
@@ -621,12 +709,12 @@ const app = {
             const bars=64, step=Math.floor(len/bars), bw=w/bars;
             
             const g=x.createLinearGradient(0,h,0,0);
-            g.addColorStop(0, '#4cc9f0'); g.addColorStop(1, '#f72585');
-            x.fillStyle=g;
+            g.addColorStop(0, '#00f0ff'); g.addColorStop(1, '#bd00ff');
+            x.fillStyle=g; x.shadowBlur=15; x.shadowColor="#00f0ff";
             
             for(let i=0; i<bars; i++) {
                 const v = (d[i*step]/255)*h*0.8;
-                x.fillRect(i*bw, (h-v)/2, bw-2, v);
+                x.fillRect(i*bw + 2, (h-v)/2, bw-4, v);
             }
         } else {
             x.strokeStyle='#333'; x.beginPath(); x.moveTo(0,h/2); x.lineTo(w,h/2); x.stroke();
